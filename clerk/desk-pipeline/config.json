@@ -1,0 +1,45 @@
+{
+  "model": "opus",
+  "fast_model": "claude-haiku-5-5",
+  "calendar_account": "you@gmail.com",
+  "default_tz": "Europe/London",
+  "docket_hour": 8,
+  "open_base": "https://agent-server.your-tailnet.ts.net/o?p=",
+  "alejo_emails": [
+    "you@gmail.com",
+    "you@work.example",
+    "you@other.example",
+    "you+ai@gmail.com",
+    "you@client.example"
+  ],
+  "gmail_accounts": [
+    "you@gmail.com",
+    "you@work.example"
+  ],
+  "slack_workspaces": {
+    "team": {
+      "route": "slack-team",
+      "team_id": "T00000000A",
+      "url": "https://team.slack.com"
+    },
+    "work": {
+      "route": "slack-work",
+      "team_id": "T00000000B",
+      "url": "https://work.slack.com"
+    }
+  },
+  "alejo_slack": {
+    "team": "U00000000A",
+    "work": "U00000000B"
+  },
+  "clerk_user": "U00000000C",
+  "channel_engagement_days": 90,
+  "thread_follow_days": 14,
+  "run_gap_days": 3,
+  "first_run_backfill_days": 7,
+  "notes_backfill_days": 90,
+  "share_call_docs": true,
+  "docket_page": "https://agent-server.your-tailnet.ts.net/docket",
+  "weekly_day": "Friday",
+  "docket_page_dm": true
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Check every 15 minutes whether the morning generation or docket is due
+
+[Timer]
+OnCalendar=*:00/15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

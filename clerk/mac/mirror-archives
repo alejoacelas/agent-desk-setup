@@ -1,0 +1,9 @@
+#!/bin/bash
+# Copy the agent server's message archives to this Mac. Run by launchd every 15 minutes.
+set -euo pipefail
+for name in signal whatsapp; do
+  mkdir -p "$HOME/.local/share/$name-archive"
+  rsync -a --include='messages-*.jsonl' --exclude='*' \
+    "agent-server:/home/agent/.local/share/$name-archive/" "$HOME/.local/share/$name-archive/"
+done
+date -u +"%Y-%m-%dT%H:%M:%SZ mirrored"

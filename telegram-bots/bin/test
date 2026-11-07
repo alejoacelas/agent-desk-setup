@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Run every test suite: tests/ (core) and bots/*/tests, each in its own process.
+
+Usage: .venv/bin/python bin/test   (from the repository root; exits non-zero on any failure)
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+suites = [root / "tests", *sorted(root.glob("bots/*/tests"))]
+failed = []
+for s in suites:
+    if not s.is_dir():
+        continue
+    print(f"== {s.relative_to(root)}", flush=True)
+    r = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(s), "-t", str(s)], cwd=root)
+    if r.returncode:
+        failed.append(str(s.relative_to(root)))
+if failed:
+    print("FAILED:", ", ".join(failed))
+    sys.exit(1)
+print("all suites passed")

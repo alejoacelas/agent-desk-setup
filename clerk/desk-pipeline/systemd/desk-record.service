@@ -1,0 +1,9 @@
+[Unit]
+Description=Record new Gmail, Slack and Granola conversations into desk
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/record.py
+TimeoutStartSec=50min

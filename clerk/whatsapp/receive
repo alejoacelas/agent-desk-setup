@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Append new WhatsApp messages to ~/.local/share/whatsapp-archive/. Run by whatsapp-receive.timer.
+# Reading is the only use: nothing here sends.
+set -euo pipefail
+here="$(dirname "$(readlink -f "$0")")"; out="$HOME/.local/share/whatsapp-archive"; mkdir -p "$out"
+exec 9>"$out/.lock"; flock -n 9 || exit 0
+timeout 180 node "$here/wa.js" receive

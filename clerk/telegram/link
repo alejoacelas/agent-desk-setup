@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Log the server in to Alejo's Telegram as an extra session (read access).
+# Run it yourself, from the Mac, with the phone at hand:
+#   ssh -t agent-server 'sudo -iu agent /home/agent/work/clerk/telegram/link'
+# First it asks for the api_id and api_hash of an app made at https://my.telegram.org
+# (API development tools); then scan the QR code in Telegram > Settings > Devices > Link Desktop Device.
+set -euo pipefail
+exec ~/.local/opt/telegram-venv/bin/python -I "$(dirname "$(readlink -f "$0")")/tg.py" link

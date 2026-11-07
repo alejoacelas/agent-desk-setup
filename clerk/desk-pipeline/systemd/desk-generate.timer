@@ -1,0 +1,8 @@
+[Unit]
+Description=Generate items hourly from 09:40 to 22:40 London time, when there are new conversations
+
+[Timer]
+OnCalendar=*-*-* 09..22:40:00 Europe/London
+
+[Install]
+WantedBy=timers.target

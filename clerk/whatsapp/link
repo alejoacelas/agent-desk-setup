@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Link the server to Alejo's WhatsApp as a linked device (read access).
+# Run it yourself, from the Mac, with the phone at hand:
+#   ssh agent-server 'sudo -iu agent /home/agent/work/clerk/whatsapp/link'
+# Scan the QR code in WhatsApp > Settings > Linked devices > Link a device.
+set -euo pipefail
+here="$(dirname "$(readlink -f "$0")")"
+exec node "$here/wa.js" link

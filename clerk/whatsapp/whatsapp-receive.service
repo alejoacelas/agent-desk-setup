@@ -1,0 +1,7 @@
+[Unit]
+Description=Archive new WhatsApp messages (read only)
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/work/clerk/whatsapp/receive

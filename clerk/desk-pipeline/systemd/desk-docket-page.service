@@ -1,0 +1,12 @@
+[Unit]
+Description=The docket page
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/docket_page.py 8773
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

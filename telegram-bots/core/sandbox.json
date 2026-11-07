@@ -1,0 +1,86 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude_ai_Claude_Docs",
+      "mcp__claude_ai_Exa",
+      "mcp__claude_ai_Google_Calendar",
+      "mcp__claude_ai_Google_Docs",
+      "mcp__claude_ai_Google_Drive",
+      "mcp__claude_ai_Netlify",
+      "mcp__claude_ai_Spotify",
+      "mcp__claude_ai_Supabase"
+    ],
+    "deny": [
+      "Bash(gog *)",
+      "Bash(op *)",
+      "Bash(op-agent *)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.config/gogcli/**)",
+      "Read(~/.config/agent-server/**)",
+      "Read(~/.config/op/**)",
+      "Read(~/.config/orca/**)",
+      "Read(~/.orca/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.claude/projects/**)",
+      "Read(~/.codex/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/granola-call/**)",
+      "Read(~/work/.gmail-sorting-moved-to-agent/**)",
+      "Read(//home/agent/**)",
+      "Read(~/.config/telegram-bots/**)",
+      "Read(**/.env)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyRead": [
+        "~/.config/gh",
+        "~/.config/gogcli",
+        "~/.config/agent-server",
+        "~/.config/op",
+        "~/.config/orca",
+        "~/.orca",
+        "~/.claude/.credentials.json",
+        "~/.claude/projects",
+        "~/.codex",
+        "~/.ssh",
+        "~/.gnupg",
+        "~/granola-call",
+        "~/work/.gmail-sorting-moved-to-agent",
+        "/home/agent",
+        "~/.config/telegram-bots"
+      ]
+    },
+    "network": {
+      "allowedDomains": [
+        "*"
+      ],
+      "deniedDomains": [
+        "gmail.googleapis.com",
+        "gmailmcp.googleapis.com",
+        "mail.google.com",
+        "slack.com",
+        "*.slack.com",
+        "*.slack-edge.com",
+        "api.telegram.org",
+        "*.whatsapp.com",
+        "*.whatsapp.net",
+        "api.fathom.ai",
+        "*.granola.ai",
+        "api.wisprflow.ai",
+        "api.resend.com",
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "100.64.0.1",
+        "agent-server",
+        "agent-server.your-tailnet.ts.net"
+      ]
+    }
+  }
+}

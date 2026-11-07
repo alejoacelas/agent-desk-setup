@@ -1,0 +1,12 @@
+# Telos (@your_telos_bot): a general-purpose Claude Code agent on the server, run as the `agent` user.
+# Settings read by core/config.py; the [extra] table is read by bot.py.
+
+[jobs]
+share_with_jobs_of = []   # other bots' jobs may not read Telos's chat logs
+
+[extra]
+agent_user = "agent"
+workdir = "~/best"                     # in the agent user's home
+model = "claude-opus-5-5"
+run_timeout_min = 120
+share_dir = "/srv/agent-share/telos"   # files passed between the bot (alejo) and the agent

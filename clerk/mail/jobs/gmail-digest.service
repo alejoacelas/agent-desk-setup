@@ -1,0 +1,9 @@
+[Unit]
+Description=Sort the latest Gmail, then update the digest
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+ExecStart=%h/work/clerk/mail/jobs/run.sh sort
+ExecStart=%h/work/clerk/mail/jobs/run.sh digest
+TimeoutStartSec=90min

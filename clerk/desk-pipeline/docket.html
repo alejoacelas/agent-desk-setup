@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docket</title>
+<style>
+:root{
+  --bg:#fbfaf8; --card:#ffffff; --ink:#1f1f1f; --muted:#6b6b6b; --faint:#a3a3a3;
+  --line:#e8e5df; --accent:#2457c5; --accent-soft:#eaf0fc; --warn:#9a5b00; --warn-soft:#fdf3e2;
+  --ok:#2f7a3d; --ok-soft:#e8f4ea;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:780px;margin:0 auto;padding:24px 16px 120px}
+header h1{font-size:22px;margin:0 0 4px;font-weight:650}
+.sub{color:var(--muted);margin:0 0 6px}
+.sub a{color:var(--accent);text-decoration:none}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:6px 10px;font-size:13px;margin:8px 0}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;margin:26px 0 6px;display:flex;gap:8px}
+h2 .n{color:var(--faint);font-weight:500}
+ul{list-style:none;margin:0;padding:0}
+li.item{border-left:3px solid transparent;padding:7px 12px 7px 11px;border-radius:4px;cursor:pointer;display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:baseline}
+li.item:hover{background:#f3f1ec}
+li.item.focus{background:var(--card);border-left-color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+li.item .d{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+li.item .t{min-width:0}
+li.item .num{color:var(--faint);font-size:12px;margin-right:4px}
+li.item .count{font-size:12px;color:var(--faint);margin-left:6px;white-space:nowrap}
+li.item .why{color:var(--muted)}
+.flag{display:block;font-size:13px;color:var(--warn);margin-top:2px}
+.chip{font-size:12px;border-radius:10px;padding:1px 8px;white-space:nowrap;background:var(--accent-soft);color:var(--accent);font-weight:550}
+.chip.skip{background:#f0eee9;color:var(--muted)}
+.chip.state{background:var(--ok-soft);color:var(--ok)}
+.chip.queued{background:var(--warn-soft);color:var(--warn)}
+.chip.failed{background:#fbe9e7;color:#a5301e}
+li.done .t{color:var(--faint)}
+li.done .flag{color:#c9b48f}
+.detail{grid-column:2 / 4;margin-top:6px;padding:10px 12px;background:#f7f6f2;border-radius:6px;font-size:14px}
+.detail p{margin:0 0 8px}
+.detail .members{margin:0 0 8px;padding-left:18px;list-style:disc;color:var(--muted)}
+.detail .members a,.detail a{color:var(--accent);text-decoration:none}
+.detail .acts{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.detail .acts button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:5px;padding:2px 8px;cursor:pointer;color:var(--ink)}
+.instr{grid-column:2 / 4;font-size:13px;background:var(--warn-soft);border-radius:5px;padding:4px 8px;margin-top:4px}
+.instr::before{content:"Your instruction: ";color:var(--warn);font-weight:600}
+textarea.ibox{grid-column:2 / 4;font:inherit;font-size:14px;width:100%;min-height:58px;margin-top:6px;border:1px solid var(--accent);border-radius:6px;padding:6px 8px}
+.ihint{grid-column:2 / 4;font-size:12px;color:var(--faint)}
+.picker{grid-column:2 / 4;margin-top:6px;background:var(--card);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;width:max-content;max-width:100%}
+.picker .head{font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:16px}
+.picker .head span{color:var(--muted);font-weight:400;font-size:13px}
+.picker table{border-collapse:collapse;font-size:13px}
+.picker th{color:var(--faint);font-weight:500;padding:2px 6px}
+.picker td{text-align:center;padding:3px 6px;border-radius:4px;color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.picker td.past{color:#d3cfc6;cursor:default}
+.picker td.other{color:var(--faint)}
+.picker td.sug{outline:1px dashed var(--accent)}
+.picker td.sel{background:var(--accent);color:#fff}
+.picker .foot{font-size:12px;color:var(--faint);margin-top:6px}
+kbd{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #d9d5cc;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--card);color:var(--ink)}
+footer.keys{position:fixed;left:0;right:0;bottom:0;background:rgba(251,250,248,.96);border-top:1px solid var(--line);padding:8px 16px;font-size:12.5px;color:var(--muted)}
+footer.keys div{max-width:780px;margin:0 auto;display:flex;flex-wrap:wrap;gap:4px 14px}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.empty{color:var(--muted);margin-top:30px}
+@media (max-width:560px){li.item{grid-template-columns:1fr auto}li.item .d{display:none}.detail,.instr,textarea.ibox,.ihint,.picker{grid-column:1 / 3}footer.keys{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="h1">Docket</h1>
+    <p class="sub" id="sub"></p>
+    <div id="banner"></div>
+    <p class="note" id="mailnote" hidden></p>
+  </header>
+  <div id="list"></div>
+</main>
+<footer class="keys"><div>
+  <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+  <span><kbd>→</kbd> more</span>
+  <span><kbd>←</kbd> less</span>
+  <span><kbd>Space</kbd> take the recommendation</span>
+  <span><kbd>s</kbd> snooze to suggested date</span>
+  <span><kbd>S</kbd> pick a date</span>
+  <span><kbd>↵</kbd> instruction</span>
+  <span><kbd>x</kbd> skip</span>
+  <span><kbd>u</kbd> undo</span>
+  <span><kbd>o</kbd> open</span>
+</div></footer>
+<div class="toast" id="toast"></div>
+<script>
+const BASE = location.pathname.replace(/\/(index\.html)?$/, "");
+const NAME = new URLSearchParams(location.search).get("d") || "";
+const SECTIONS = [["today", "Today"], ["week", "This week"], ["later", "When you have time"], ["fix", "Fixes"]];
+let D = null, order = [], focus = 0, open = new Set(), mode = null; // mode: {kind:"instr"|"date", n, day}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const parseDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const short = s => s ? parseDay(s).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"}) : "";
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
+
+// Entries from before the page existed have only `line`; read what we can from it.
+function norm(e) {
+  if (e.title) return e;
+  const m = (e.line || "").match(/^(.*?)\s*\((do|skip|defer to ([^)]*))\)\s*$/);
+  const parts = (m ? m[1] : e.line || "").split(" · ");
+  return {...e, title: parts.slice(0, 2).join(" · "), why: parts[2] || "", action: parts.slice(3).join(" · "),
+          rec: m ? (m[2].startsWith("defer") ? "defer" : m[2]) : "do", refs: [{ref: e.ref, url: e.url}], section: "week"};
+}
+
+async function load() {
+  const r = await fetch(`${BASE}/api/docket${NAME ? "?d=" + encodeURIComponent(NAME) : ""}`);
+  if (!r.ok) { $("#list").innerHTML = `<p class="empty">No docket to show.</p>`; return; }
+  const fresh = await r.json();
+  fresh.entries = fresh.entries.map(norm);
+  D = fresh;
+  render();
+}
+
+function recLabel(e) {
+  if (e.rec === "skip") return "skip";
+  if (e.rec === "defer") return "snooze " + short(e.snooze);
+  return "do";
+}
+
+function stateChip(a, e) {
+  if (!a) return "";
+  let kind = a.action, until = a.until;
+  if (kind === "go" && e.rec === "skip") kind = "skip";
+  if (kind === "go" && e.rec === "defer") { kind = "snooze"; until = e.snooze; }
+  const what = kind === "snooze" ? "snoozed to " + short(until) : kind === "skip" ? "skipped"
+             : kind === "instruct" ? "instruction sent" : "doing it";
+  if (a.status === "queued") return `<span class="chip queued">${what} · u to undo</span>`;
+  if (a.status === "running") return `<span class="chip queued">${what} · applying</span>`;
+  if (a.status === "failed") return `<span class="chip failed">${what} · failed, see Slack</span>`;
+  return `<span class="chip state">${what} ✓</span>`;
+}
+
+function picker(n) {
+  const sel = mode.day, sug = D.entries.find(e => e.n === n).snooze;
+  const first = new Date(sel.getFullYear(), sel.getMonth(), 1);
+  const start = addDays(first, -((first.getDay() + 6) % 7));
+  let rows = "";
+  for (let w = 0; w < 6; w++) {
+    let cells = "";
+    for (let i = 0; i < 7; i++) {
+      const day = addDays(start, w * 7 + i);
+      const cls = [day < addDays(today(), 1) ? "past" : "", day.getMonth() !== sel.getMonth() ? "other" : "",
+                   iso(day) === sug ? "sug" : "", iso(day) === iso(sel) ? "sel" : ""].join(" ");
+      cells += `<td class="${cls}" data-day="${iso(day)}">${day.getDate()}</td>`;
+    }
+    rows += `<tr>${cells}</tr>`;
+    if (addDays(start, (w + 1) * 7) > new Date(sel.getFullYear(), sel.getMonth() + 1, 0)) break;
+  }
+  return `<div class="picker"><div class="head">${sel.toLocaleDateString("en-GB", {month: "long", year: "numeric"})}
+    <span>${short(iso(sel))}</span></div>
+    <table><tr>${["Mo","Tu","We","Th","Fr","Sa","Su"].map(d => `<th>${d}</th>`).join("")}</tr>${rows}</table>
+    <div class="foot"><kbd>←</kbd><kbd>→</kbd> day · <kbd>↑</kbd><kbd>↓</kbd> week · <kbd>↵</kbd> snooze · <kbd>Esc</kbd> cancel</div></div>`;
+}
+
+const acts = n => D.actions[n] || [];
+const decision = n => acts(n).filter(a => a.action !== "instruct").pop();
+const decided = n => acts(n).length > 0;
+
+function item(e) {
+  const a = decision(e.n) || acts(e.n).slice(-1)[0];
+  const isOpen = open.has(e.n);
+  const members = (e.refs || []).length > 1 ? `<span class="count">${e.refs.length} together</span>` : "";
+  const right = a ? stateChip(a, e) : `<span class="chip ${e.rec === "skip" ? "skip" : ""}">${esc(recLabel(e))}</span>`;
+  let html = `<li class="item${a && a.status !== "failed" ? " done" : ""}" data-n="${e.n}">
+    <span class="d">${esc(short(e.date))}</span>
+    <span class="t"><span class="num">${e.n}</span>${esc(e.title)}${members}${e.why ? ` <span class="why">· ${esc(e.why)}</span>` : ""}
+      ${e.action ? `<span class="flag">${esc(e.action)}</span>` : ""}</span>
+    ${right}`;
+  if (isOpen) {
+    const list = (e.refs || []).filter(r => r.url).map((r, i) =>
+      `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.ref.startsWith("mail:") ? "Email " + (i + 1) : r.ref.split("/").pop().replace(/\.md$/, ""))}</a></li>`).join("");
+    html += `<div class="detail">${e.detail ? `<p>${esc(e.detail)}</p>` : ""}${list ? `<ul class="members">${list}</ul>` : ""}
+      <div class="acts"><button data-act="go">${esc(recLabel(e))} (Space)</button><button data-act="snooze">snooze to ${esc(short(e.snooze) || "next week")} (s)</button>
+      <button data-act="pick">pick a date (S)</button><button data-act="instr">instruction (↵)</button><button data-act="skip">skip (x)</button></div></div>`;
+  }
+  for (const x of acts(e.n).filter(x => x.action === "instruct")) html += `<div class="instr">${esc(x.text)}</div>`;
+  if (mode && mode.n === e.n && mode.kind === "instr")
+    html += `<textarea class="ibox" placeholder="What should Claude do with this?"></textarea><div class="ihint"><kbd>↵</kbd> send · <kbd>Shift</kbd>+<kbd>↵</kbd> new line · <kbd>Esc</kbd> cancel</div>`;
+  if (mode && mode.n === e.n && mode.kind === "date") html += picker(e.n);
+  return html + "</li>";
+}
+
+function render() {
+  const date = D.date ? parseDay(D.date).toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"}) : "";
+  $("#h1").textContent = `Docket · ${date}`;
+  const left = D.entries.filter(e => !decided(e.n)).length;
+  let sub = `${left} of ${D.entries.length} to decide`;
+  if (D.held) sub += ` · ${D.held} low-priority held for Friday`;
+  if (D.thread) sub += ` · <a href="${esc(D.thread)}" target="_blank" rel="noopener">what was done, in Slack</a>`;
+  $("#sub").innerHTML = sub;
+  $("#banner").innerHTML = D.preview ? `<div class="banner">Preview: try the keys freely. Nothing you do here is applied.</div>`
+                         : D.test ? `<div class="banner">Test docket.</div>` : "";
+  $("#mailnote").hidden = !D.mail_note; $("#mailnote").textContent = D.mail_note || "";
+  order = [];
+  let html = "";
+  for (const [key, label] of SECTIONS) {
+    const es = D.entries.filter(e => (e.section || "week") === key);
+    if (!es.length) continue;
+    html += `<h2>${label} <span class="n">${es.length}</span></h2><ul>${es.map(item).join("")}</ul>`;
+    order.push(...es.map(e => e.n));
+  }
+  $("#list").innerHTML = html || `<p class="empty">Nothing waits on you.</p>`;
+  focus = Math.min(focus, Math.max(order.length - 1, 0));
+  paintFocus();
+  const box = $("textarea.ibox"); if (box) { box.focus(); box.value = mode.text || ""; }
+}
+
+function paintFocus(scroll = true) {
+  document.querySelectorAll("li.item").forEach(li => li.classList.toggle("focus", +li.dataset.n === order[focus]));
+  const li = document.querySelector(`li.item[data-n="${order[focus]}"]`);
+  if (li && scroll) li.scrollIntoView({block: "nearest"});
+}
+
+const cur = () => D.entries.find(e => e.n === order[focus]);
+
+async function act(n, action, extra = {}) {
+  if (D.preview) {
+    const lst = D.actions[n] = acts(n);
+    if (action === "undo") lst.pop();
+    else {
+      if (action !== "instruct") D.actions[n] = lst.filter(x => x.action === "instruct");
+      D.actions[n].push({action, status: "queued", ...extra});
+    }
+    toast(action === "undo" ? "Undone (preview)" : "Recorded (preview, not applied)");
+  } else {
+    const r = await fetch(`${BASE}/api/act`, {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({d: D.name, n, action, ...extra})});
+    const out = await r.json();
+    if (!r.ok) { toast(out.error || "That didn't work"); return false; }
+    D.actions = out.actions;
+  }
+  if (action !== "undo") {
+    const next = order.findIndex((m, i) => i > focus && !decided(m));
+    if (next >= 0) focus = next;
+  }
+  render();
+  return true;
+}
+
+function startDate(e) {
+  const s = e.snooze && parseDay(e.snooze) > today() ? parseDay(e.snooze) : addDays(today(), 1);
+  mode = {kind: "date", n: e.n, day: s};
+  render();
+}
+
+document.addEventListener("keydown", ev => {
+  if (!D) return;
+  const e = cur();
+  if (mode && mode.kind === "instr") {
+    const box = $("textarea.ibox");
+    if (ev.key === "Escape") { mode = null; render(); }
+    else if (ev.key === "Enter" && !ev.shiftKey) {
+      ev.preventDefault();
+      const text = box.value.trim();
+      if (!text) return;
+      const n = mode.n; mode = null;
+      act(n, "instruct", {text});
+    } else setTimeout(() => { if (mode) mode.text = box.value; });
+    return;
+  }
+  if (mode && mode.kind === "date") {
+    const step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[ev.key];
+    if (step) {
+      ev.preventDefault();
+      const d = addDays(mode.day, step);
+      if (d > today()) { mode.day = d; render(); }
+    } else if (ev.key === "Enter") {
+      ev.preventDefault();
+      const n = mode.n, until = iso(mode.day); mode = null;
+      act(n, "snooze", {until});
+    } else if (ev.key === "Escape") { mode = null; render(); }
+    return;
+  }
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (!e) return;
+  switch (ev.key) {
+    case "ArrowDown": case "j": ev.preventDefault(); focus = Math.min(focus + 1, order.length - 1); paintFocus(); break;
+    case "ArrowUp": case "k": ev.preventDefault(); focus = Math.max(focus - 1, 0); paintFocus(); break;
+    case "ArrowRight": ev.preventDefault(); open.add(e.n); render(); break;
+    case "ArrowLeft": ev.preventDefault(); open.delete(e.n); render(); break;
+    case " ": ev.preventDefault(); act(e.n, "go"); break;
+    case "s": ev.preventDefault(); act(e.n, "snooze", {until: e.snooze && parseDay(e.snooze) > today() ? e.snooze : iso(addDays(today(), 7))}); break;
+    case "S": ev.preventDefault(); startDate(e); break;
+    case "Enter": ev.preventDefault(); mode = {kind: "instr", n: e.n, text: ""}; render(); break;
+    case "x": ev.preventDefault(); act(e.n, "skip"); break;
+    case "u": ev.preventDefault(); if (acts(e.n).some(x => x.status === "queued")) act(e.n, "undo"); break;
+    case "o": { const u = (e.refs || []).find(r => r.url); if (u) window.open(u.url, "_blank", "noopener"); break; }
+  }
+});
+
+$("#list").addEventListener("click", ev => {
+  const li = ev.target.closest("li.item"); if (!li || ev.target.closest("a,textarea")) return;
+  const n = +li.dataset.n; focus = order.indexOf(n);
+  const td = ev.target.closest("td[data-day]");
+  if (td && !td.classList.contains("past")) { mode = null; act(n, "snooze", {until: td.dataset.day}); return; }
+  const b = ev.target.closest("button[data-act]");
+  const e = cur();
+  if (b) {
+    const k = b.dataset.act;
+    if (k === "go") act(n, "go");
+    else if (k === "skip") act(n, "skip");
+    else if (k === "snooze") act(n, "snooze", {until: e.snooze && parseDay(e.snooze) > today() ? e.snooze : iso(addDays(today(), 7))});
+    else if (k === "pick") startDate(e);
+    else if (k === "instr") { mode = {kind: "instr", n, text: ""}; render(); }
+    return;
+  }
+  if (ev.target.closest(".picker")) return;
+  open.has(n) ? open.delete(n) : open.add(n);
+  render();
+});
+
+load();
+// Pick up actions applied on the server (queued → done). Skipped while typing or picking a date.
+setInterval(() => { if (!mode && D && !D.preview) load(); }, 20000);
+</script>
+</body>
+</html>

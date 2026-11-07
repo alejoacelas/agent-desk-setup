@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Link the server's signal-cli to Alejo's Signal account as a secondary device (read access).
+# Run it yourself, from the Mac, with the phone at hand:
+#   ssh agent-server 'sudo -iu agent /home/agent/work/clerk/signal/link'
+# It prints a QR code; scan it in Signal > Settings > Linked devices > Link new device.
+# Each code expires after about 2 minutes, so it prints a fresh one up to 5 times.
+# Linked devices get messages from linking on; earlier history isn't synced to signal-cli.
+set -uo pipefail
+PATH="$HOME/.local/bin:$PATH"; here="$(dirname "$(readlink -f "$0")")"
+for try in 1 2 3 4 5; do
+  signal-cli link -n "agent-server (read only)" 2>&1 | while IFS= read -r line; do
+    case "$line" in
+      sgnl://*) node "$here/qr.js" "$line"; echo "Scan within 2 minutes (code $try of 5)." ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done
+  [ "$(signal-cli -o json listAccounts)" != "[]" ] && { echo "Linked:"; signal-cli listAccounts; exit 0; }
+done
+echo "Not linked after 5 codes; run it again when the phone is at hand." >&2; exit 1

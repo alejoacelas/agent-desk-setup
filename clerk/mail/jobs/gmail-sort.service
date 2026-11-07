@@ -1,0 +1,8 @@
+[Unit]
+Description=Sort new Gmail
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+ExecStart=%h/work/clerk/mail/jobs/run.sh sort
+TimeoutStartSec=45min

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Fetch new Signal messages for the linked account and append them, one JSON envelope per
+# line, to ~/.local/share/signal-archive/messages-YYYY-MM.jsonl. Run by signal-receive.timer.
+# Reading is the only use: nothing here sends. Receiving regularly also keeps the linked
+# device alive (Signal drops linked devices unused for 30 days).
+set -euo pipefail
+out="$HOME/.local/share/signal-archive"; mkdir -p "$out"
+acct=$(signal-cli -o json listAccounts | python3 -c 'import json,sys; a=json.load(sys.stdin); print(a[0]["number"] if a else "")')
+[ -n "$acct" ] || { echo "signal-receive: no linked account; run ~/work/clerk/signal/link" >&2; exit 0; }
+exec 9>"$out/.lock"; flock -n 9 || exit 0
+signal-cli -a "$acct" -o json receive --timeout 20 --ignore-attachments >> "$out/messages-$(date -u +%Y-%m).jsonl"

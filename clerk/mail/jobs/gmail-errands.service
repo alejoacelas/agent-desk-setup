@@ -1,0 +1,8 @@
+[Unit]
+Description=Move Alejo's open errands forward
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/work/clerk/mail/jobs/run.sh errands
+TimeoutStartSec=60min

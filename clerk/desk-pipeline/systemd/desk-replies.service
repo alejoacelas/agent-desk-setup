@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply Alejo's replies in docket threads
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/replies.py
+TimeoutStartSec=2h

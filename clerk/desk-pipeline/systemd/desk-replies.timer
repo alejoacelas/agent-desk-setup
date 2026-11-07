@@ -1,0 +1,8 @@
+[Unit]
+Description=Check docket threads for Alejo's replies every 2 minutes
+
+[Timer]
+OnCalendar=*:00/2
+
+[Install]
+WantedBy=timers.target

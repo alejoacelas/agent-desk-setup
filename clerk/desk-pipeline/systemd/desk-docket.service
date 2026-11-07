@@ -1,0 +1,9 @@
+[Unit]
+Description=Morning generation at 07:30 and the docket DM at 08:00 in Alejo's calendar time zone
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/docket.py
+TimeoutStartSec=2h

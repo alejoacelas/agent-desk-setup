@@ -1,0 +1,10 @@
+[Unit]
+Description=Sort new Gmail at 07:00 London time (takes over from gmail-digest.timer once the mail digest is retired)
+
+[Timer]
+OnCalendar=*-*-* 07:00:00 Europe/London
+Persistent=true
+Unit=gmail-sort.service
+
+[Install]
+WantedBy=timers.target

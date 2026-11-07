@@ -1,0 +1,9 @@
+[Unit]
+Description=Create generated items from conversations recorded since the last run
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/generate.py
+TimeoutStartSec=2h
