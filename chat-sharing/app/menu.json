@@ -1,0 +1,84 @@
+{
+  "categories": [
+    {
+      "id": "personal",
+      "label": "Personal life",
+      "description": "Health, family, money and anything else outside your job.",
+      "default": "keep",
+      "hint": "Usually kept private",
+      "subcategories": [
+        "health",
+        "relationships",
+        "own_admin",
+        "career",
+        "personal",
+        "personal_help"
+      ]
+    },
+    {
+      "id": "people",
+      "label": "Chats about other people",
+      "description": "Chats that name colleagues, candidates, clients' staff or other individuals. Check for identifying details before sharing.",
+      "default": "undecided",
+      "hint": "Your call",
+      "subcategories": [
+        "colleagues",
+        "outside_people"
+      ]
+    },
+    {
+      "id": "confidential",
+      "label": "Confidential work material",
+      "description": "Internal documents, client records, payroll and systems. Check for identifying details before sharing.",
+      "default": "undecided",
+      "hint": "Your call",
+      "subcategories": [
+        "client_org",
+        "internal"
+      ]
+    },
+    {
+      "id": "drafts",
+      "label": "Your unpublished writing",
+      "description": "Posts, reports and papers you were drafting.",
+      "default": "share",
+      "hint": "Usually shared",
+      "subcategories": [
+        "own_drafts"
+      ]
+    },
+    {
+      "id": "everyday",
+      "label": "Everyday work",
+      "description": "Work chats with nothing flagged as sensitive.",
+      "default": "share",
+      "hint": "Usually shared",
+      "subcategories": [
+        "documents",
+        "code",
+        "posts",
+        "messages",
+        "research",
+        "wording",
+        "prompts",
+        "planning",
+        "summaries"
+      ]
+    }
+  ],
+  "facet_priority": [
+    "health",
+    "relationships",
+    "own_admin",
+    "career",
+    "personal",
+    "colleagues",
+    "outside_people",
+    "client_org",
+    "internal",
+    "own_drafts"
+  ],
+  "left_out": {
+    "empty": "Empty chats and one-line questions"
+  }
+}

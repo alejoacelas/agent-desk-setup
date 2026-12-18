@@ -1,6 +1,7 @@
 ---
 people: [sam-example]
-projects: []
+projects: [storage]
+gist: A call asking for a comparison of cloud storage options for a small team.
 ---
 
 # Call with Sam: cloud storage

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can an agent predict what I’ll post? · Alejo Acelas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1e2927;background:#fcfcfa;font:17px/1.55 system-ui,sans-serif;--green:#096959;--gray:#53635e;--rule:#d4dcd8}
+main{max-width:882px;padding:clamp(26px,6vw,74px) clamp(18px,5vw,46px) 70px;margin:auto}
+header{color:var(--green);font-size:14px;font-weight:600;display:flex;justify-content:space-between;gap:10px;border-top:3px solid;padding-top:12px}
+h1{font-size:clamp(35px,6.3vw,60px);max-width:19ch;letter-spacing:-.052em;line-height:1.06;margin:.78em 0 .4em;text-wrap:balance}
+p{margin:0 0 1em;max-width:66ch} .intro{font-size:clamp(18px,2.6vw,21px);line-height:1.48}
+h2{font-size:clamp(23px,3vw,29px);letter-spacing:-.034em;line-height:1.22;margin:1.5em 0 .45em}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:right;padding:12px 0 12px 10px;border-bottom:1px solid var(--rule)}
+th:first-child{text-align:left;font-weight:600;padding-left:0}thead th{color:var(--gray);font-size:14px;line-height:1.28;font-weight:500;vertical-align:bottom}
+figure{margin:1.5em 0}figcaption,footer{margin-top:12px;font-size:14px;color:var(--gray)}
+.viz{display:grid;grid-template-columns:minmax(115px,1fr) repeat(2,minmax(0,1.5fr));align-items:center;gap:0 clamp(16px,4vw,40px);font-size:16px;font-variant-numeric:tabular-nums}
+.viz>div{display:contents}.viz span,.viz strong{padding:9px 0}.viz strong{font-weight:600}.viz span{display:grid;grid-template-columns:1fr 4ch;align-items:center;gap:8px;text-align:right}
+.viz i{height:12px;background:linear-gradient(to right,var(--green) var(--v),#e2eae6 var(--v))}.viz .key>*{font-size:14px;font-weight:500;color:var(--gray);padding:0 0 6px;line-height:1.3}
+.viz .ref i{filter:grayscale(1);opacity:.7}
+section{margin-top:34px;border-top:1px solid var(--rule)}section h2{margin-top:1.05em}
+footer{padding-top:16px;margin-top:34px;border-top:1px solid var(--rule)}
+@media(max-width:540px){.viz{grid-template-columns:1fr 1fr;column-gap:18px}.viz strong{font-size:15px;grid-column:1/-1;padding:12px 0 0}.viz span{padding:3px 0}.viz .key b:first-child{display:none}.viz strong{border-top:1px solid var(--rule)}.viz>div:first-child+div strong{padding-top:8px}.viz>div span{padding-bottom:9px}table{font-size:14px}thead th{font-size:13px}td,th{padding:10px 0 10px 5px}header{font-size:13px}}
+</style>
+<main>
+<header><span>Alejo Acelas</span><time datetime="2026-12">December 2026</time></header>
+<h1>Can an agent predict what I’ll post?</h1>
+<p class="intro">I gave three models the links I’d shared in 12 Slack posts, the channel and a copy of my files from before each post. Each model tried twice to write what I’d actually sent.</p>
+<h2>Which drafts sounded like me?</h2>
+<p>GPT Astra came closest to my voice. The judges also found its drafts more concise than my own. They rated my real posts highest for voice, even with the names hidden.</p>
+<figure>
+<div class="viz" role="table" aria-label="Average scores out of five">
+<div class="key" role="row"><b role="columnheader">Author</b><b role="columnheader">Voice · out of 5</b><b role="columnheader">Concision · out of 5</b></div>
+<div class="ref" role="row"><strong role="rowheader">My posts</strong><span role="cell"><i style="--v:91.11%"></i>4.56</span><span role="cell"><i style="--v:71.11%"></i>3.56</span></div>
+<div role="row"><strong role="rowheader">GPT Astra</strong><span role="cell"><i style="--v:76.94%"></i>3.85</span><span role="cell"><i style="--v:85%"></i>4.25</span></div>
+<div role="row"><strong role="rowheader">Claude Opus</strong><span role="cell"><i style="--v:66.39%"></i>3.32</span><span role="cell"><i style="--v:61.39%"></i>3.07</span></div>
+<div role="row"><strong role="rowheader">Gemini Neon</strong><span role="cell"><i style="--v:49.72%"></i>2.49</span><span role="cell"><i style="--v:46.67%"></i>2.33</span></div>
+</div>
+<figcaption>Three AI judges scored each candidate from 1 to 5. Averages cover 12 originals and 24 drafts per model.</figcaption>
+</figure>
+<section>
+<h2>Did they say what I meant?</h2>
+<p>Astra kept just <strong>42% of my points</strong>. Neon kept the most, but its average draft was two and a half times as long as mine. Even Astra added about three points per draft that I hadn’t made.</p>
+<figure>
+<table aria-label="Content and length of the drafts">
+<thead><tr><th>Model</th><th>My points<br>kept</th><th>New points<br>per draft</th><th>Length<br>vs. mine</th></tr></thead>
+<tbody>
+<tr><th>GPT Astra</th><td>42%</td><td>3.0</td><td>1.13×</td></tr>
+<tr><th>Claude Opus</th><td>50%</td><td>6.7</td><td>2.37×</td></tr>
+<tr><th>Gemini Neon</th><td>54%</td><td>6.6</td><td>2.51×</td></tr>
+</tbody></table>
+<figcaption>A new point is a claim, takeaway, offer or request missing from my post. The judges didn’t check whether it was true. Length compares word counts within each pair.</figcaption>
+</figure>
+<p>I now get suggested posts on my morning docket. The numbers suggest a useful first check. Does the draft say I believe, recommend or plan to do something I never meant to say?</p>
+</section>
+<section>
+<h2>How I tested it</h2>
+<p><strong>Rewind the files.</strong> I used Git to recover earlier copies of my messages, notes, calls, reading history and calendar. I checked for phrases from the original post in case I’d saved a draft. Each agent could decide what to read.</p>
+<p><strong>Hide the author.</strong> I shuffled my post in with the six drafts. Astra, Opus and Neon each saw up to 12 earlier posts as examples of my writing, then rated the seven candidates for voice and concision.</p>
+<p><strong>Reveal the original.</strong> Opus listed its main points. All three judges checked which ones each draft conveyed and counted additions. I averaged the judges’ scores for each draft, then averaged the drafts for each model.</p>
+</section>
+<section>
+<h2>What I still don’t know</h2>
+<p>Would a handful of earlier posts work just as well as my whole archive? I didn’t test that. I also gave the agents the links, so the experiment says little about whether they’d pick the same things to share.</p>
+<p>This was one writer in two channels. The models graded one another and themselves. I allowed public web search, and some copies of linked pages came from after the posts. The agents could have seen information I didn’t have at the time.</p>
+</section>
+<footer>Only aggregate scores are published. The posts, drafts and source files stay private.</footer>
+</main>
+</html>

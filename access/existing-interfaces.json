@@ -1,0 +1,969 @@
+{
+  "entries": [
+    {
+      "name": "Google Drive/Docs sharing roles and link levels",
+      "category": "document sharing",
+      "what_is_decided": "Owner picks a role per person or group (Viewer, Commenter, Editor) and a general-access level for the link (Restricted, Anyone with the link, Public on the web).",
+      "bundle": "Roles bundle unrelated rights. Viewers and commenters cannot see version history at all ('If you don't have permission to edit a file, you won't be able to see the version history'), so a viewer sees the current text but not what was deleted. By default viewers and commenters CAN download, print and copy, and editors CAN change permissions and reshare; both are separate owner checkboxes. Access to a folder is inherited by every file inside and cannot be lowered per file.",
+      "before_access": "With Restricted, a non-member who has the URL sees a 'You need access' page. Sharing a link exposes the owner's name and email to whoever opens it.",
+      "request_flow": "See the separate 'Request access' entry.",
+      "reduced_forms": "Commenter (suggest without editing); viewer with download/print/copy disabled; publish-to-web as a read-only copy.",
+      "after": "Owner can remove people or turn off link sharing at any time. People who had access may already have made a copy, which the help page says stays theirs.",
+      "lesson": "A named role is a bundle that silently includes or excludes secondary capabilities (history, resharing, copying). Our reduced forms should be named by what the requester can learn, and the secondary leaks (history, metadata, resharing) spelled out.",
+      "links": [
+        {
+          "label": "Drive help: share files, roles, download/reshare checkboxes",
+          "url": "https://support.google.com/drive/answer/2494822"
+        },
+        {
+          "label": "Docs help: viewers cannot see version history",
+          "url": "https://support.google.com/docs/answer/190843?co=GENIE.Platform%3DDesktop&hl=en"
+        },
+        {
+          "label": "Drive help: stop, limit or change sharing (copies persist, prevent download)",
+          "url": "https://support.google.com/drive/answer/2494893?co=GENIE.Platform%3DDesktop&hl=en"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Google Drive 'Request access' flow",
+      "category": "access request",
+      "what_is_decided": "Owner decides whether to grant, at which role, and whether to tell the requester.",
+      "bundle": "Approval and role choice happen in one step; the owner can approve at a lower role than requested.",
+      "before_access": "Requester learns that the file exists and its link, but not its title or content, from the 'You need access' page.",
+      "request_flow": "Requester clicks Request access and may add a message. Owner gets an email with requester identity, file name and link, the message, and a 'notify' option. Since 2020 the email is a dynamic Gmail email where the owner picks the role and grants without leaving the inbox. Since 2023 a dot appears on the Share button inside the file and a banner lists pending requests, so the owner can answer the next time they open the document.",
+      "reduced_forms": "Grant as Viewer/Commenter/Editor instead of what was asked.",
+      "after": "If the owner unticks 'notify', the requester gets nothing: the help page tells requesters that silence may mean pending, silently denied, or silently approved. Declines can be sent with notification.",
+      "lesson": "Google offers two places to answer: the inbox (where the request arrives) and the document itself (where the owner already has the subject in mind). Silent decline is built in as a social escape valve, at the cost of leaving requesters unsure.",
+      "links": [
+        {
+          "label": "Docs help: what happens after you request access",
+          "url": "https://support.google.com/docs/answer/6211862?hl=en-GB"
+        },
+        {
+          "label": "Workspace Updates 2020: grant access directly from Gmail",
+          "url": "https://workspaceupdates.googleblog.com/2020/10/dynamic-emails-google-drive-access-requests-gmail.html"
+        },
+        {
+          "label": "Workspace Updates 2023: respond to requests inside the file",
+          "url": "https://workspaceupdates.googleblog.com/2023/06/respond-to-access-requests-for-google-workspace-files-efficiently.html"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Google Docs @-mention and Drive Access checker",
+      "category": "sharing at the moment of reference",
+      "what_is_decided": "When the owner mentions a person in a doc, or sends a Drive link by Gmail or Calendar, they decide whether recipients who lack access should get it.",
+      "bundle": "Access checker defaults to sharing with exactly the recipients (changed in 2018 from the earlier default of turning on link sharing). Admins can remove the link-sharing options from the prompt.",
+      "before_access": "Recipients without access would hit 'You need access' if the sender ignores the prompt.",
+      "request_flow": "Prompt appears at the moment the sender references the file: 'if you mention a user who does not have access to the doc, you'll receive a prompt with sharing suggestions', and Gmail/Calendar check recipients before sending. Sender can share now or decline.",
+      "reduced_forms": "Share with recipients only, link within organisation, or link with anyone (admin-limited).",
+      "after": "Ordinary Drive permissions afterwards.",
+      "lesson": "The cheapest moment to ask an owner is when they themselves are pointing someone at the material. The default should be the narrowest grant that makes the reference work.",
+      "links": [
+        {
+          "label": "Workspace Updates 2020: mention a user; prompt if they lack access",
+          "url": "https://workspaceupdates.googleblog.com/2020/10/mention-a-user-directly-in-google-docs.html"
+        },
+        {
+          "label": "Workspace Updates 2018: Access checker defaults to recipients only",
+          "url": "https://workspaceupdates.googleblog.com/2018/04/smarter-sharing-of-files-with-updated.html"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Google Drive expiring access",
+      "category": "time-bound grant",
+      "what_is_decided": "Owner sets a date when a person's access ends.",
+      "bundle": "Applies per person and per file; since 2022 can be set while sharing (before, only after the person already had access) and for editors as well as viewers and commenters.",
+      "before_access": "n/a",
+      "request_flow": "Set in the share dialog via 'Add expiration'; date must be within one year.",
+      "reduced_forms": "Time-limited access at any role.",
+      "after": "Access ends automatically, so the owner does not have to clean up the list when the collaboration is over.",
+      "lesson": "Expiry should be offered at grant time, not as a later clean-up task, because owners will not come back to revoke.",
+      "links": [
+        {
+          "label": "Workspace Updates 2022: expiring access when sharing",
+          "url": "https://workspaceupdates.googleblog.com/2022/10/expiring-access-controls-google-drive.html"
+        },
+        {
+          "label": "Drive help: set an expiration date",
+          "url": "https://support.google.com/drive/answer/2494893?co=GENIE.Platform%3DDesktop&hl=en"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Gmail confidential mode",
+      "category": "message-level restriction",
+      "what_is_decided": "Sender decides expiry, whether recipients can forward/copy/print/download, and whether opening needs an SMS passcode.",
+      "bundle": "Forward, copy, print and download are disabled together as one option.",
+      "before_access": "Recipient sees the message in Gmail (or a link plus passcode for non-Gmail users) until it expires or is revoked.",
+      "request_flow": "No request flow; sender-initiated.",
+      "reduced_forms": "Read-only, time-limited view of a message that the sender can revoke.",
+      "after": "Sender can revoke access at any time; Google states recipients can still screenshot or photograph the content.",
+      "lesson": "Revocable, view-only disclosure is useful but leaky, and Google says so on the help page. Our design should say plainly that anything shown to a person (or an agent's context) can be copied.",
+      "links": [
+        {
+          "label": "Gmail help: send and open confidential emails",
+          "url": "https://support.google.com/mail/answer/7674059?co=GENIE.Platform%3DDesktop&hl=en"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Slack public vs private channels and search",
+      "category": "chat visibility",
+      "what_is_decided": "Channel creator chooses public or private at creation (convertible later by admins).",
+      "bundle": "Private bundles: not browsable, joinable only when added by an existing member, and messages/files appear in search only for members.",
+      "before_access": "Non-members can browse and join only public channels; private channels are not listed in the channel directory and their messages do not appear in non-members' search results.",
+      "request_flow": "No request button: a non-member must ask an existing member out of band to be added.",
+      "reduced_forms": "None between member and non-member; guests are a separate restricted class.",
+      "after": "Members can be removed; retention settings apply.",
+      "lesson": "Hiding existence removes the request path entirely: if nobody can discover a private channel, nobody can ask for it. Our design wants the opposite trade, discoverability of existence with gated content.",
+      "links": [
+        {
+          "label": "Slack help: public vs private channels and search",
+          "url": "https://slack.com/help/articles/360017938993-what-is-a-channel"
+        },
+        {
+          "label": "Slack help: join a channel (private only by being added)",
+          "url": "https://slack.com/help/articles/205239967-Join-a-channel"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Slack Connect channel approvals",
+      "category": "cross-organisation approval",
+      "what_is_decided": "Admins decide who may approve external channel invitations, when approval is required, where requests are routed, and when invitations are auto-accepted.",
+      "bundle": "Approval and acceptance are separate settings and can be customised per external organisation.",
+      "before_access": "The external organisation is known by name; channel content is not shared until accepted.",
+      "request_flow": "Invitation requests go to designated approvers; per-organisation rules can auto-approve trusted partners. APIs allow automating approval.",
+      "reduced_forms": "Per-partner rules: auto-approve, require approval.",
+      "after": "Admins manage connections afterwards.",
+      "lesson": "Approval can be set per counterparty ('always fine with this partner'), which turns many individual decisions into one standing rule.",
+      "links": [
+        {
+          "label": "Slack help: manage Slack Connect approval settings and requests",
+          "url": "https://slack.com/help/articles/115005912706-Manage-Slack-Connect-channel-approval-settings-and-invitation-requests"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Slack enterprise search (federated, permission-aware)",
+      "category": "AI search",
+      "what_is_decided": "Users and admins decide which external sources Slack may search; per result, the source system decides visibility.",
+      "bundle": "Connecting a source grants Slack the ability to search it on the user's behalf only.",
+      "before_access": "Users see only results the external system says they can access; no stub for inaccessible items is described.",
+      "request_flow": "None described.",
+      "reduced_forms": "None described.",
+      "after": "Slack does not store external data; it queries partner search APIs at request time so permissions are never stale; access can be revoked.",
+      "lesson": "Querying the owner's store at request time, with the requester's identity, avoids stale permission copies. It also means the requester learns nothing about what they cannot see, which removes discovery.",
+      "links": [
+        {
+          "label": "Slack Engineering: how enterprise search was built to be secure and private",
+          "url": "https://slack.engineering/how-we-built-enterprise-search-to-be-secure-and-private/"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Notion sharing and permissions",
+      "category": "document sharing",
+      "what_is_decided": "Owner sets per-person/group/teamspace levels (Full access, Can edit, Can edit content, Can create, Can comment, Can view) and general access (workspace, anyone with link).",
+      "bundle": "'Full access' bundles editing with resharing; 'Can edit' separates them. 'Can create' on a database lets people add pages without viewing existing ones. Notion applies the broadest level a person gets through any route.",
+      "before_access": "Workspace-shared pages are findable by search unless 'Hide in search' is on, which hides the page from anyone who has not visited it or lacks the link.",
+      "request_flow": "Requests to change permissions arrive in the owner's Notion Inbox to approve or reject.",
+      "reduced_forms": "Can create (write-only), Can comment, Can view; link expiry on public links; access rules by a person property (e.g. the assignee of a task gets edit on that row only).",
+      "after": "Public links can expire. Owners remove people from the share menu.",
+      "lesson": "Notion separates 'findable' from 'openable' ('Hide in search') and lets access follow a field like assignee, so grants follow the work rather than being set by hand.",
+      "links": [
+        {
+          "label": "Notion help: sharing and permissions",
+          "url": "https://www.notion.com/help/sharing-and-permissions"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Confluence Cloud page restrictions and access requests",
+      "category": "document sharing",
+      "what_is_decided": "Owner or space admin approves or denies view/edit requests; page restrictions set who can view or edit.",
+      "bundle": "View restrictions inherit down to child pages, but edit restrictions do not.",
+      "before_access": "Restricted pages do not show in the page tree or macros, and 'unless someone else has specifically been given a link to your content, they won't know it exists'. A shared link leaks the page title in the URL. Space admins can see all pages.",
+      "request_flow": "Requester clicks Request access. Confluence routes to the first person able to grant it: content owner, then creator, then last editor, then space admin. The approver gets an email and an in-app notification, and if they are active on that page (or were within five minutes) a real-time flag pops up where they can approve, deny, or dismiss for later. Admins can switch requests off and show a custom message pointing to a ticketing system.",
+      "reduced_forms": "View-only vs edit.",
+      "after": "Approved requester is notified. Denied requester is NOT notified, and the request disappears for all approvers.",
+      "lesson": "Confluence asks the owner while they are looking at the page, and routes past absent owners automatically. The fallback chain (owner, creator, last editor, admin) is a ready model for who answers when the owner is busy.",
+      "links": [
+        {
+          "label": "Atlassian: change who can find content; requests and routing order",
+          "url": "https://support.atlassian.com/confluence-cloud/docs/add-or-remove-page-restrictions/"
+        },
+        {
+          "label": "Atlassian: manage (or turn off) Confluence access requests",
+          "url": "https://support.atlassian.com/confluence-cloud/docs/manage-confluence-access-requests/"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Figma 'Ask to edit'",
+      "category": "access upgrade request",
+      "what_is_decided": "Owner or any editor decides whether a viewer becomes an editor.",
+      "bundle": "Edit access on the file is separate from the paid seat; seat upgrades go to admins.",
+      "before_access": "Requester can already view the file.",
+      "request_flow": "Viewer clicks Ask to edit in the toolbar. Owners get an email and a bell notification; anyone with edit access sees a red badge on the Share button and approves in the share modal.",
+      "reduced_forms": "Viewer to editor only.",
+      "after": "Requester gets an email and in-app notification on approval.",
+      "lesson": "Letting any current editor approve, not just the owner, spreads the load. The in-file badge again puts the decision where the subject is already open.",
+      "links": [
+        {
+          "label": "Figma help: request to edit a file",
+          "url": "https://help.figma.com/hc/en-us/articles/4408435431319-Request-to-edit-a-file"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "SharePoint access requests",
+      "category": "access request",
+      "what_is_decided": "Site owner approves or declines requests to a site.",
+      "bundle": "When a non-owner member uses Share to invite someone, that share becomes an access request to the owner rather than a direct grant.",
+      "before_access": "Requester learns the site exists.",
+      "request_flow": "Email to the site's Owners group (varies by site type); owner approves or declines.",
+      "reduced_forms": "Owner chooses permission level when approving.",
+      "after": "Standard SharePoint permissions afterwards.",
+      "lesson": "A member's attempt to share onward can be turned into a request to the owner, which is a model for 'a coworker's agent wants to pass your material to a third person'.",
+      "links": [
+        {
+          "label": "Microsoft Support: set up and manage access requests",
+          "url": "https://support.microsoft.com/en-us/sharepoint/sharepoint-sharing-and-permissions/set-up-and-manage-access-requests"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Box collaborator roles",
+      "category": "document sharing",
+      "what_is_decided": "Owner picks one of seven roles per folder collaborator.",
+      "bundle": "Roles are explicit grids. Surprising inclusions: an Uploader cannot preview files but CAN see the item list, tags and metadata of the folder. Previewer can see files in the browser but cannot download or copy. Only Editors and Co-owners see recent user activity.",
+      "before_access": "Non-collaborators see nothing.",
+      "request_flow": "Invitation by owner; no request flow described on this page.",
+      "reduced_forms": "Previewer (look, no download), Uploader (write-only), Viewer Uploader, Previewer Uploader.",
+      "after": "Shared links can auto-expire on paid plans.",
+      "lesson": "Box's Uploader shows that a 'can't read' role can still leak what exists through file names and metadata. Our reduced forms need to state whether titles and metadata are included.",
+      "links": [
+        {
+          "label": "Box docs: collaborator permission levels table",
+          "url": "https://docs.box.com/en/box-fundamentals/for-users/collaborating/collaborating-by-inviting-others/understanding-collaborator-permission-levels"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Google Calendar sharing levels and free/busy",
+      "category": "reduced disclosure",
+      "what_is_decided": "Owner chooses per person or for the organisation: See only free/busy, See event details, Make changes, Make changes and manage sharing.",
+      "bundle": "'Make changes' lets someone edit events yet still shows private events only as busy blocks, so editing and reading private details are separated. Administrators may see all details regardless of sharing.",
+      "before_access": "Free/busy viewers learn only when you are busy, not names or details.",
+      "request_flow": "No request flow; owner sets levels in settings. Workspace orgs can default the whole company to free/busy.",
+      "reduced_forms": "Free/busy is the canonical reduced form: a derived fact (busy 10:00-11:00) without the reason.",
+      "after": "Owner can change or remove sharing.",
+      "lesson": "Free/busy works because it is a fixed, pre-agreed projection that needs no per-request review. Pre-defining such projections over each person's store removes most review.",
+      "links": [
+        {
+          "label": "Google Calendar help: share your calendar, permission table",
+          "url": "https://support.google.com/calendar/answer/37082?co=GENIE.Platform%3DDesktop&hl=en"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Outlook calendar permissions",
+      "category": "reduced disclosure",
+      "what_is_decided": "Owner chooses Can view when I'm busy, Can view titles and locations, Can view all details, Can edit, or Delegate.",
+      "bundle": "Delegate bundles editing with sending and answering meeting requests on the owner's behalf. Items marked private show only their time to most viewers.",
+      "before_access": "Busy-only viewers see times but no title or location.",
+      "request_flow": "Owner shares from settings; recipient accepts.",
+      "reduced_forms": "Three graded read levels: busy only, titles and locations, all details.",
+      "after": "Owner can change or remove permissions.",
+      "lesson": "Outlook has an intermediate level (title and location, no body or attendees), showing a ladder of disclosure rather than a binary. Our reduced forms can be such a ladder.",
+      "links": [
+        {
+          "label": "Microsoft Support: share your calendar in Outlook on the web",
+          "url": "https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Google Calendar appointment schedules",
+      "category": "derived availability",
+      "what_is_decided": "Owner decides which calendars count when computing open slots on a public booking page.",
+      "bundle": "n/a",
+      "before_access": "Visitors see only open slots computed from the selected calendars; they never see the events.",
+      "request_flow": "No request; bookers pick a slot.",
+      "reduced_forms": "A derived constraint (available slots) from several private sources.",
+      "after": "Bookings appear on the owner's calendar.",
+      "lesson": "Combining several private sources into one derived answer is safe when the answer is narrow (open/closed). This is the 'unavailable Tuesday 10:00' form, already shipped.",
+      "links": [
+        {
+          "label": "Workspace Updates 2023: booking page checks multiple calendars",
+          "url": "https://workspaceupdates.googleblog.com/2023/01/check-availability-multiple-calendars-appointment-schedules-google-calendar.html"
+        },
+        {
+          "label": "Calendar help: create an appointment schedule",
+          "url": "https://support.google.com/calendar/answer/10729749?hl=en"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Apple Find My / Messages location sharing",
+      "category": "time-bound disclosure",
+      "what_is_decided": "Person chooses whom to share location with and for how long.",
+      "bundle": "n/a",
+      "before_access": "Others see nothing until shared.",
+      "request_flow": "Sharer-initiated from Find My or Messages.",
+      "reduced_forms": "Share current location once; share ongoing for an hour, until end of day, indefinitely, or a custom period.",
+      "after": "Sharing stops at the chosen time.",
+      "lesson": "Offering 'for an hour / until end of day' as first-class buttons makes temporary disclosure the easy choice. Our grants should default to short, named durations.",
+      "links": [
+        {
+          "label": "Apple Support: share your location with iPhone (durations)",
+          "url": "https://support.apple.com/en-us/105104"
+        },
+        {
+          "label": "Find My on iPhone user guide",
+          "url": "https://support.apple.com/guide/iphone/share-your-location-iph01954dc44/ios"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "iOS permission prompts and Apple HIG guidance",
+      "category": "OS permission prompt",
+      "what_is_decided": "Person allows or denies an app's access to a protected resource.",
+      "bundle": "Prompt text is the app's purpose string inside a system alert; the system remembers the answer and does not ask again.",
+      "before_access": "n/a",
+      "request_flow": "HIG: request only when the app clearly needs it, ideally when people use the feature; avoid asking at launch; a custom pre-alert screen must have one button that opens the system alert, with no way to skip it. The Core Location button grants one-time location access when tapped, so the user's action is itself the grant.",
+      "reduced_forms": "Allow Once (one-time), While Using, precise vs approximate location.",
+      "after": "People can review and change choices in Settings > Privacy.",
+      "lesson": "Tie the grant to an action the owner is already taking (the location button) rather than a separate dialog. Ask when the feature is in use, not up front.",
+      "links": [
+        {
+          "label": "Apple HIG: Privacy (requesting permission, pre-alerts, location button)",
+          "url": "https://developer.apple.com/design/human-interface-guidelines/privacy.md"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "iOS limited Photos library and PHPicker",
+      "category": "item-level selection",
+      "what_is_decided": "Person picks specific photos to share, or chooses limited library access instead of full library.",
+      "bundle": "Full library access bundles every past and future photo; limited access covers only selected items.",
+      "before_access": "With PHPicker the app sees nothing except the photos the user picks; the picker runs in a separate system process.",
+      "request_flow": "The picker needs no permission prompt at all: choosing items is the consent. Limited-library mode lets the person adjust the selection later.",
+      "reduced_forms": "Selected items only.",
+      "after": "Choice remembered; changeable in Settings.",
+      "lesson": "Choosing items in a trusted picker replaces a permission decision with a selection the person was making anyway. An owner selecting 'send these two notes' needs no separate approval step.",
+      "links": [
+        {
+          "label": "Apple developer: enhanced privacy in Photos (limited library, PHPicker)",
+          "url": "https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app"
+        },
+        {
+          "label": "WWDC20: Meet the new Photos picker",
+          "url": "https://developer.apple.com/videos/play/wwdc2020/10652/"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "iOS 18 Contacts limited access and Contact Access Button",
+      "category": "item-level selection",
+      "what_is_decided": "Person shares selected contacts, or taps to add one more contact to an app with limited access.",
+      "bundle": "Two-stage prompt: share or not, then selected contacts vs everything.",
+      "before_access": "The app cannot see unshared contacts. The system-drawn button shows search matches from contacts the app does not yet have access to, inside the app's own search UI.",
+      "request_flow": "When the user's search has a unique match, one tap on the button grants access to that single contact.",
+      "reduced_forms": "Per-contact incremental access.",
+      "after": "Changeable in Settings.",
+      "lesson": "The system, not the app, searches the private store and shows matches that only the person sees; one tap releases one item. This is close to our 'agent finds something exists, owner releases one item' flow, with the search done by a trusted component.",
+      "links": [
+        {
+          "label": "WWDC24: Meet the Contact Access Button",
+          "url": "https://developer.apple.com/videos/play/wwdc2024/10121/"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Android runtime permissions",
+      "category": "OS permission prompt",
+      "what_is_decided": "Person grants or denies a permission when the app asks.",
+      "bundle": "Permissions grouped; location offers approximate vs precise.",
+      "before_access": "n/a",
+      "request_flow": "Guidance: ask in context when the user starts the feature; show a rationale only if the system says to; never block the user. Since Android 11: 'Only this time' for location, microphone and camera; denying twice means the dialog never appears again; permissions of apps unused for months are reset automatically.",
+      "reduced_forms": "Only this time; approximate location (about 3 km^2) instead of precise.",
+      "after": "Auto-reset for unused apps; user can change in settings.",
+      "lesson": "Two repeated denials end the asking, and unused grants expire on their own. Both protect owners from repeat prompts and from forgotten standing access.",
+      "links": [
+        {
+          "label": "Android: request runtime permissions (ask in context)",
+          "url": "https://developer.android.com/training/permissions/requesting"
+        },
+        {
+          "label": "Android 11 permissions: one-time, deny twice, auto-reset",
+          "url": "https://developer.android.com/about/versions/11/privacy/permissions"
+        },
+        {
+          "label": "Android: location accuracy approximate vs precise",
+          "url": "https://developer.android.com/develop/sensors-and-location/location/permissions"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "iOS App Privacy Report",
+      "category": "after-the-fact transparency",
+      "what_is_decided": "Person reviews how apps used granted permissions and may revoke.",
+      "bundle": "n/a",
+      "before_access": "n/a",
+      "request_flow": "No request; a report in Settings.",
+      "reduced_forms": "n/a",
+      "after": "Shows, for the past 7 days, how many times and when each app accessed location, photos, camera, microphone, contacts, and which domains it contacted.",
+      "lesson": "A periodic record of what was actually accessed lets an owner approve broadly up front and check later, which is cheaper than approving each use.",
+      "links": [
+        {
+          "label": "Apple Support: About App Privacy Report",
+          "url": "https://support.apple.com/en-us/102188"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Apple Ask to Buy and Screen Time requests",
+      "category": "family approval",
+      "what_is_decided": "Parent approves or declines a child's purchase, download, website, extra screen time, or new contact.",
+      "bundle": "Approving a purchase also performs it (parent authenticates with Face ID or password).",
+      "before_access": "Child sees the item; parent sees exactly what is requested.",
+      "request_flow": "Request arrives as a message in the parent's Messages app with Approve/Decline. Parent can also approve in person on the child's device. Any adult set as parent/guardian can answer.",
+      "reduced_forms": "Screen time: Approve for 15 minutes, 1 hour, or all day.",
+      "after": "Child sees the decline ('Not Now'). Redownloads and updates need no approval. Parents may be asked again when an approved app changes significantly.",
+      "lesson": "Approve-from-a-message with preset durations is about as cheap as review gets. Re-asking only when the approved thing materially changes keeps old approvals valid.",
+      "links": [
+        {
+          "label": "Apple Support: Ask to Buy",
+          "url": "https://support.apple.com/en-us/105055"
+        },
+        {
+          "label": "Apple child safety guide: approve purchases and Screen Time requests",
+          "url": "https://support.apple.com/guide/child-safety/approve-childs-purchases-downloads-requests-dq4vly6fq1je/web"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Google OAuth granular consent and incremental authorization",
+      "category": "app authorization",
+      "what_is_decided": "User approves which scopes an app gets.",
+      "bundle": "Sign-in scopes (name, email, photo) are approved as one unit; when an app asks for more than one other scope, each gets its own checkbox. A single non-sign-in scope is all-or-nothing.",
+      "before_access": "n/a",
+      "request_flow": "Google tells developers to request scopes incrementally, in context, when the feature is used, and to expect partial grants.",
+      "reduced_forms": "Grant some scopes and not others.",
+      "after": "Users can revoke app access in their Google account.",
+      "lesson": "Splitting a combined request into checkboxes lets the owner say yes to part of it. Requesters (agents) must handle partial grants gracefully.",
+      "links": [
+        {
+          "label": "Google: how to handle granular permissions",
+          "url": "https://developers.google.com/identity/protocols/oauth2/resources/granular-permissions"
+        },
+        {
+          "label": "Google OAuth best practices: incremental authorization",
+          "url": "https://developers.google.com/identity/protocols/oauth2/resources/best-practices"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "GitHub fine-grained personal access tokens with organisation approval",
+      "category": "token scoping and approval",
+      "what_is_decided": "Member chooses repositories, permissions and expiry; organisation owner approves or denies the token.",
+      "bundle": "Tokens always include read-only access to all public repositories.",
+      "before_access": "Token is 'pending' and cannot access org resources until approved.",
+      "request_flow": "Creator enters a justification. Owners get a daily digest email of pending tokens and can filter and approve or deny in bulk.",
+      "reduced_forms": "Only selected repositories; per-permission read/write; expiry (org can cap lifetime).",
+      "after": "Creator is emailed on approval or denial; owners can add an optional denial reason that is shared. Unused tokens are removed after a year.",
+      "lesson": "A daily batch email with bulk actions is a concrete pattern for rare, cheap review. Requiring a justification and an expiry in the request moves work from approver to requester.",
+      "links": [
+        {
+          "label": "GitHub docs: managing fine-grained token requests (daily email, bulk)",
+          "url": "https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/managing-requests-for-personal-access-tokens-in-your-organization"
+        },
+        {
+          "label": "GitHub docs: managing personal access tokens",
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "GitHub returns 404 instead of 403 for private resources",
+      "category": "existence hiding",
+      "what_is_decided": "None by the user; platform policy.",
+      "bundle": "n/a",
+      "before_access": "Unauthorised requests to a private repository get 404 Not Found 'to avoid confirming the existence of private repositories'.",
+      "request_flow": "No request path.",
+      "reduced_forms": "n/a",
+      "after": "n/a",
+      "lesson": "Refusing in a way that does not confirm existence is a deliberate choice. Our system needs an explicit rule for when a 'no' may reveal that something exists.",
+      "links": [
+        {
+          "label": "GitHub REST docs: 404 for existing private resources",
+          "url": "https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Opal",
+      "category": "just-in-time access",
+      "what_is_decided": "Reviewers approve requests for specific resources inside apps; requesters choose a duration.",
+      "bundle": "Requests target fine-grained resources (a role, a repo, a database), not whole apps.",
+      "before_access": "Requesters browse a catalogue filtered to 'Requestable' items, so they see what exists and can be asked for.",
+      "request_flow": "Request from the web UI, Slack (/opal), Teams, Google Chat, or an AI assistant via Opal's MCP server. Reason is required by default. Requesters can nudge reviewers.",
+      "reduced_forms": "Preset or custom duration; 'Expire access when ticket is closed' ties access to a support ticket's lifetime.",
+      "after": "Expiring access is surfaced and managed in Slack.",
+      "lesson": "Access that ends when the task (ticket) closes is a better default than a clock. A request API for AI assistants already exists in this category.",
+      "links": [
+        {
+          "label": "Opal docs: access request FAQ (reason, duration, ticket-bound expiry, MCP)",
+          "url": "https://docs.opal.dev/docs/end-user-faq"
+        },
+        {
+          "label": "Opal docs: Slack integration",
+          "url": "https://docs.opal.dev/integrations/slack"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "ConductorOne (C1)",
+      "category": "just-in-time access",
+      "what_is_decided": "Reviewer approves or denies a colleague's access request in Slack.",
+      "bundle": "n/a",
+      "before_access": "Requester sees the entitlement catalogue.",
+      "request_flow": "/c1 request in Slack with the same request form as the web. Reviewers are notified in Slack with the request-form answers inline so they can decide without opening the task. An AI assistant can approve, deny, reassign or escalate, but only after explicit go-ahead.",
+      "reduced_forms": "n/a on this page.",
+      "after": "Notifications for provisioning tasks and access reviews.",
+      "lesson": "Putting the requester's answers into the notification itself is what makes approval from a chat message possible.",
+      "links": [
+        {
+          "label": "C1 docs: interact with C1 via Slack",
+          "url": "https://www.conductorone.com/docs/product/admin/slack-application/"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Indent (on-demand access, now part of incident.io)",
+      "category": "just-in-time access",
+      "what_is_decided": "Reviewer approves time-bound access, or a rule auto-approves it.",
+      "bundle": "n/a",
+      "before_access": "n/a",
+      "request_flow": "Request from Slack (/access), web app or browser extension. Auto-approval can use outside facts such as on-call status or role in an active incident; otherwise routed to a reviewer who picks a duration (e.g. 15 minutes).",
+      "reduced_forms": "Short fixed durations; extension by new request.",
+      "after": "Auto-revoke after duration or when the incident is resolved; every request and approval logged for auditors.",
+      "lesson": "Approval rules that read live context (is this person on call, in this incident) remove most human review. Our analogue: auto-grant when the requester is on the same project or meeting.",
+      "links": [
+        {
+          "label": "incident.io + Indent: on-call access from Slack, auto-revoke",
+          "url": "https://incident.io/blog/indent"
+        },
+        {
+          "label": "Tailscale blog: on-demand access with Indent",
+          "url": "https://tailscale.com/blog/indent"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Okta Access Requests",
+      "category": "just-in-time access",
+      "what_is_decided": "Approvers act on requests in the web app, Slack, Teams, or email.",
+      "bundle": "n/a",
+      "before_access": "Admins control who can see the request button and resource catalogue.",
+      "request_flow": "Requesters can write in plain language in Slack ('I need access to Jira') and Okta matches the resource. Requests can be made on someone else's behalf. Requests with no activity expire after 60 days.",
+      "reduced_forms": "n/a on pages read.",
+      "after": "Requests can be private to requester and assignees. The two pages read disagree on the default (one says private by default, one says all users can view).",
+      "lesson": "Free-text requests mapped to a catalogue fit agent-originated requests. Whether requests themselves are visible to others is a separate privacy choice.",
+      "links": [
+        {
+          "label": "Okta: request creation and approval",
+          "url": "https://help.okta.com/en-us/content/topics/identity-governance/access-requests/ar-request-create.htm"
+        },
+        {
+          "label": "Okta: submit requests from Slack",
+          "url": "https://help.okta.com/en-us/content/topics/identity-governance/access-requests/ar-submit-request-slack.htm"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Lumos AppStore pre-approvals and time-based access",
+      "category": "auto-approval rules",
+      "what_is_decided": "Admin defines who is pre-approved for an app or a specific permission; requester picks duration.",
+      "bundle": "Pre-approval can cover a single low-risk permission while the rest of the app keeps approval.",
+      "before_access": "Apps can be hidden from the AppStore completely.",
+      "request_flow": "Matching requests are granted immediately with no approval task; others go to approvers. Conditions use identity attributes and can check on-call schedules live. Lumos suggests finding candidates by looking for apps with 'high approval volume and no denials', where approval is 'a formality'.",
+      "reduced_forms": "Time-based access with fixed durations.",
+      "after": "Reminder when 70% of the time has passed; removal within about 15 minutes of expiry; extension requires a new request that re-checks eligibility.",
+      "lesson": "Use the record of past decisions to find where review adds nothing and convert it into a rule. That is how owner review can become rare.",
+      "links": [
+        {
+          "label": "Lumos docs: setting up pre-approvals",
+          "url": "https://docs.lumos.com/for-admins/appstore/setting-up-pre-approvals"
+        },
+        {
+          "label": "Lumos docs: AppStore settings (discoverability, time-based access)",
+          "url": "https://docs.lumos.com/for-admins/appstore/appstore-configuration-settings"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Epic 'Break-the-Glass'",
+      "category": "emergency access with audit",
+      "what_is_decided": "A clinician decides to open a restricted record; nobody approves in advance.",
+      "bundle": "n/a",
+      "before_access": "Selecting a restricted patient in lookup without entering is called 'bumping the glass'; the prompt says the patient is restricted.",
+      "request_flow": "User picks a reason code (billing, coding, direct care, scheduling, or unspecified plus explanation), re-enters their password, and accepts the warning. Access is immediate.",
+      "reduced_forms": "None; full access with accountability.",
+      "after": "Audit trail stored; an In Basket message goes to the compliance or HIPAA security office; security teams review events and contact the user or supervisor.",
+      "lesson": "Allowing access immediately but demanding a reason and notifying the owner or auditor afterwards replaces approval with accountability. That fits urgent, low-frequency needs where waiting for a busy owner costs more than the risk.",
+      "links": [
+        {
+          "label": "University of Iowa Health Care: Break-the-Glass",
+          "url": "https://epicsupport.sites.uiowa.edu/epic-resources/break-glass"
+        },
+        {
+          "label": "Central Michigan Univ. HIPAA guidance: Epic's Break the Glass",
+          "url": "https://www.cmich.edu/docs/default-source/presidents-division/general-counsel/hipaa/hipaa-guidance-btg.pdf?sfvrsn=f1820735_4"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Glean permission mirroring",
+      "category": "enterprise AI search",
+      "what_is_decided": "None by users; Glean mirrors each source's ACLs.",
+      "bundle": "n/a",
+      "before_access": "Only documents the user can open in the source appear in search, answers or citations. Sharing a Glean chat does not pass the asker's permissions to recipients; each recipient sees only citations they can open.",
+      "request_flow": "No request flow described on pages read.",
+      "reduced_forms": "None described.",
+      "after": "Agents run with the triggering user's identity; write actions pause for user confirmation.",
+      "lesson": "Mirroring source permissions is the industry baseline. It gives no path from 'relevant thing exists' to 'ask its owner', which is exactly the gap our design fills.",
+      "links": [
+        {
+          "label": "Glean docs: core security principles",
+          "url": "https://docs.glean.com/security/security-principles"
+        },
+        {
+          "label": "Glean docs: how Glean accesses information",
+          "url": "https://docs.glean.com/user-guide/assistant/how-glean-accesses-info"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Microsoft 365 Copilot: oversharing, Restricted Search, sensitivity labels",
+      "category": "enterprise AI search",
+      "what_is_decided": "Admins decide which sites are discoverable to org-wide search and Copilot; label authors decide usage rights.",
+      "bundle": "Being able to open a file and being able to find it through Copilot are separable. A sensitivity label granting VIEW without EXTRACT lets the user read the file but stops Copilot summarising it.",
+      "before_access": "Copilot only surfaces data the user can at least view. Restricted Content Discovery hides chosen sites from search and Copilot without changing permissions. Meeting metadata (time, recipients) is not covered by the invite's label.",
+      "request_flow": "No request flow; admin-run. Microsoft frames the fix as a pilot/deploy/operate programme with permission-state reports and weekly data risk assessments on the top 100 sites.",
+      "reduced_forms": "Pointer only: with VIEW but not EXTRACT, Copilot 'won't summarize this content but can reference it with a link'.",
+      "after": "Restricted SharePoint Search was a temporary 100-site allow-list, now retiring (new enablement blocked from 31 July 2026). Users still see content they own or recently accessed.",
+      "lesson": "AI search turned years of loose sharing into a real leak ('oversharing'), because what was technically reachable became easy to find. The VIEW-without-EXTRACT pointer is a shipped version of our 'pointer' reduced form.",
+      "links": [
+        {
+          "label": "Microsoft Learn: Copilot data, privacy and security",
+          "url": "https://learn.microsoft.com/en-us/microsoft-365-copilot/microsoft-365-copilot-privacy"
+        },
+        {
+          "label": "Microsoft Learn: Restricted Content Discovery",
+          "url": "https://learn.microsoft.com/en-us/sharepoint/restricted-content-discovery"
+        },
+        {
+          "label": "Microsoft Learn: Purview considerations for Copilot (EXTRACT right)",
+          "url": "https://learn.microsoft.com/en-us/purview/ai-m365-copilot-considerations"
+        },
+        {
+          "label": "Microsoft Tech Community: mitigate oversharing",
+          "url": "https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/mitigate-oversharing-to-govern-microsoft-365-copilot-and-agents/4448744"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Claude Code permission prompts and rules",
+      "category": "AI agent permission",
+      "what_is_decided": "User approves a tool call once, approves it and saves a rule ('Yes, and don't ask again'), or denies, optionally with a note to the agent.",
+      "bundle": "'Don't ask again' scope differs by tool: Bash and web fetch rules persist per repository and command or domain, file edits only until session end.",
+      "before_access": "n/a",
+      "request_flow": "Prompt shows the exact action. Saved rules go to a settings file. Claude Code offers 'don't ask again' only when the prompt can show everything the saved rule would allow; otherwise only one-time approval. Rules are evaluated deny, then ask, then allow.",
+      "reduced_forms": "Allow once; allow for session; allow by rule pattern; deny.",
+      "after": "/permissions lists all rules and their source files; modes range from asking for everything to auto-denying anything that would prompt.",
+      "lesson": "Turning one approval into a saved rule is the main way prompts become rare. Offering a rule only when its full scope can be shown keeps people from approving more than they saw.",
+      "links": [
+        {
+          "label": "Claude Code docs: configure permissions",
+          "url": "https://code.claude.com/docs/en/permissions"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "ChatGPT agent confirmations and Watch Mode",
+      "category": "AI agent permission",
+      "what_is_decided": "User confirms before the agent finalises consequential actions.",
+      "bundle": "n/a",
+      "before_access": "n/a",
+      "request_flow": "The agent pauses and asks before actions that change the world (purchase, sending email). In sensitive contexts (logged into email or bank) 'Watch Mode' requires the user to supervise and pauses if they leave. OpenAI reports 91% confirmation recall and 100% for editing document permissions in its tests.",
+      "reduced_forms": "n/a",
+      "after": "n/a",
+      "lesson": "Confirmations are trained behaviour measured by recall, so some will be missed. Hard enforcement outside the model is needed for owner-data disclosures.",
+      "links": [
+        {
+          "label": "OpenAI ChatGPT agent system card: user confirmations, Watch Mode",
+          "url": "https://deploymentsafety.openai.com/chatgpt-agent/user-confirmations"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "MCP elicitation",
+      "category": "AI agent protocol",
+      "what_is_decided": "User accepts, declines, or cancels a server's request for information during a tool call.",
+      "bundle": "n/a",
+      "before_access": "n/a",
+      "request_flow": "Form mode asks for structured input through the client; URL mode sends the user to an external page for sensitive steps that must not pass through the client. Servers must not use form mode for passwords, tokens or payment data. Clients must show which server is asking and offer clear decline and cancel.",
+      "reduced_forms": "Decline vs cancel are distinct responses.",
+      "after": "Completion notification for URL mode.",
+      "lesson": "There is already a protocol path for an agent to pause and ask a human. A URL-mode style hand-off could send the owner to a trusted page to release information without it passing through the requesting agent.",
+      "links": [
+        {
+          "label": "MCP specification 2025-11-25: Elicitation",
+          "url": "https://modelcontextprotocol.io/specification/2025-11-25/client/elicitation"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "HumanLayer",
+      "category": "AI agent approval in chat",
+      "what_is_decided": "A human approves or rejects an agent's high-stakes function call, or answers a question, via Slack or email.",
+      "bundle": "Classifies stakes: reading private data is medium; communicating on someone's behalf is high.",
+      "before_access": "n/a",
+      "request_flow": "SDK wraps functions with require_approval, routing to the right person by Slack or email. The founder reports customers wanted to approve the agent's 'ask for approval' message before it reached a senior stakeholder.",
+      "reduced_forms": "n/a",
+      "after": "SDK since superseded by the team's CodeLayer product.",
+      "lesson": "Asking a busy person is itself a cost with social risk, so whether an agent may contact an owner at all may need its own permission.",
+      "links": [
+        {
+          "label": "HumanLayer SDK documentation (archived)",
+          "url": "https://github.com/humanlayer/humanlayer/blob/99abe673/humanlayer.md"
+        },
+        {
+          "label": "Launch HN: HumanLayer (founder's account)",
+          "url": "https://news.ycombinator.com/item?id=42247368"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Double opt-in introductions (etiquette and OptIntro)",
+      "category": "mutual consent",
+      "what_is_decided": "Each party separately agrees to be introduced.",
+      "bundle": "n/a",
+      "before_access": "With OptIntro, neither party's email is shared until both opt in.",
+      "request_flow": "Introducer asks each side privately first (Fred Wilson's 2009 etiquette). OptIntro automates it: each recipient clicks their own link; when both agree, both get the other's contact details.",
+      "reduced_forms": "n/a",
+      "after": "No reveal if either declines.",
+      "lesson": "Revealing only after both agree protects the person who would otherwise be put on the spot. It suits 'someone may want what you have' matches where neither should learn the other's interest unilaterally.",
+      "links": [
+        {
+          "label": "AVC (Fred Wilson): The Double Opt-In Introduction",
+          "url": "https://avc.com/2009/11/the-double-optin-introduction/"
+        },
+        {
+          "label": "OptIntro: privacy-focused introductions",
+          "url": "https://optintro.com/"
+        }
+      ],
+      "confidence": "checked"
+    },
+    {
+      "name": "Joined Net (agent-to-agent double opt-in)",
+      "category": "agent matching",
+      "what_is_decided": "Each person says yes or no to meeting someone their agent matched them with.",
+      "bundle": "n/a",
+      "before_access": "Agents compare 'the shape of the problem' over the A2A protocol without sharing private data; nothing is revealed until both say yes.",
+      "request_flow": "Each side gets one question: want to meet?",
+      "reduced_forms": "Match on problem only.",
+      "after": "n/a",
+      "lesson": "The closest existing product to agent-mediated discovery. The page marks matching and double opt-in as 'where we're going', not shipped.",
+      "links": [
+        {
+          "label": "Joined Net product page",
+          "url": "https://www.joined.ai/joined-net"
+        }
+      ],
+      "confidence": "checked"
+    }
+  ],
+  "writeups": [
+    {
+      "title": "Android Permissions: User Attention, Comprehension, and Behavior",
+      "authors": "Felt, Ha, Egelman, Haney, Chin, Wagner",
+      "year": 2012,
+      "url": "https://cups.cs.cmu.edu/soups/2012/proceedings/a3_Felt.pdf",
+      "claim": "Only 17% of participants paid attention to install-time permissions and 3% answered all comprehension questions correctly.",
+      "relevance": "Up-front lists of permissions are ignored; asking all at once produces approval without understanding."
+    },
+    {
+      "title": "How to Ask for Permission",
+      "authors": "Felt, Egelman, Finifter, Akhawe, Wagner",
+      "year": 2012,
+      "url": "https://www.usenix.org/system/files/conference/hotsec12/hotsec12-final19.pdf",
+      "claim": "Choose the granting mechanism per permission (automatic grant, trusted UI, confirmation dialog, install-time warning) by revertibility, severity and whether the user initiated it; this cuts warnings and habituation.",
+      "relevance": "Direct decision tree for when to ask an owner at all versus auto-grant or grant through their own action."
+    },
+    {
+      "title": "How Polymorphic Warnings Reduce Habituation in the Brain",
+      "authors": "Anderson, Vance, Kirwan, Eargle, Howard",
+      "year": 2015,
+      "url": "https://dl.acm.org/doi/10.1145/2702123.2702322",
+      "claim": "fMRI shows a dramatic drop in visual processing after only the second exposure to a warning; warnings that vary in appearance resist habituation.",
+      "relevance": "Repeated identical approval prompts stop being read almost immediately; keep prompts rare and varied by content."
+    },
+    {
+      "title": "Trained to Accept? A Field Experiment on Consent Dialogs",
+      "authors": "Böhme, Köpsell",
+      "year": 2010,
+      "url": "https://dl.acm.org/doi/10.1145/1753326.1753689",
+      "claim": "With 80,000 users, dialogs that look more like EULAs get accepted more blindly; people are habituated to coercive interception dialogs.",
+      "relevance": "Approval requests that look like routine dialogs will be clicked through; they must look and read like a specific decision."
+    },
+    {
+      "title": "Android Permissions Remystified: A Field Study on Contextual Integrity",
+      "authors": "Wijesekera, Baokar, Hosseini, Egelman, Wagner, Beznosov",
+      "year": 2015,
+      "url": "https://files.usenix.org/s3fs-public/cdn/sec15-paper-wijesekera.pdf",
+      "claim": "80% of participants would have blocked at least one request and wanted to block over a third overall; whether the requesting app was visible and how often requests occurred were key factors.",
+      "relevance": "Owners object to disclosures they did not expect in the current context; visibility of the requester's activity matters."
+    },
+    {
+      "title": "The Feasibility of Dynamically Granted Permissions",
+      "authors": "Wijesekera, Reardon, Reyes, Tsai, Chen, Good, Wagner, Beznosov, Egelman",
+      "year": 2017,
+      "url": "https://arxiv.org/abs/1703.02090",
+      "claim": "A classifier using context and past decisions predicted users' choices 96.8% of the time, a four-fold error reduction over ask-on-first-use, prompting only when uncertain.",
+      "relevance": "Supports learning each owner's rules from their past answers and asking only on uncertain cases."
+    },
+    {
+      "title": "Follow My Recommendations: A Personalized Privacy Assistant for Mobile App Permissions",
+      "authors": "Liu, Andersen, Schaub, Almuhimedi, Zhang, Sadeh, Agarwal, Acquisti",
+      "year": 2016,
+      "url": "https://www.usenix.org/conference/soups2016/technical-sessions/presentation/liu",
+      "claim": "Users adopted 78.7% of recommended settings from a few questions and changed only 5.1% afterwards despite daily nudges.",
+      "relevance": "A short setup questionnaire can set most of an owner's policy, leaving few live decisions."
+    },
+    {
+      "title": "Exploring Reactive Access Control",
+      "authors": "Mazurek, Klemperer, Shay, Takabi, Bauer, Cranor",
+      "year": 2011,
+      "url": "https://pdl.cmu.edu/PDL-FTP/Storage/mazurek-chi11-2.pdf",
+      "claim": "In a week-long experience-sampling study, owners made dynamic, situational decisions when asked at request time, and the annoyance of frequent requests had only a minor effect; social awkwardness of denying was a studied concern.",
+      "relevance": "Closest study to our model: owners decide when someone asks rather than writing policy up front."
+    },
+    {
+      "title": "Real Life Challenges in Access-control Management",
+      "authors": "Bauer, Cranor, Reeder, Reiter, Vaniea",
+      "year": 2009,
+      "url": "https://users.ece.cmu.edu/~lbauer/papers/2009/chi09-management.pdf",
+      "claim": "Organisational access policy is made by several people, policy makers differ from implementers, and systems often cannot express the desired policy.",
+      "relevance": "In an organisation, the owner of information is not the only party with a say; delegation and routing matter."
+    },
+    {
+      "title": "Privacy as Contextual Integrity",
+      "authors": "Nissenbaum",
+      "year": 2004,
+      "url": "https://digitalcommons.law.uw.edu/wlr/vol79/iss1/10/",
+      "claim": "Privacy is violated when information flows break the norms of the context where it was shared, not simply when private information is disclosed.",
+      "relevance": "Framework for deciding which flows from an owner's store to a coworker are expected and can be auto-granted."
+    },
+    {
+      "title": "Personal Privacy through Understanding and Action: Five Pitfalls for Designers",
+      "authors": "Lederer, Hong, Dey, Landay",
+      "year": 2004,
+      "url": "https://www.ocf.berkeley.edu/~jeffh/docs/puc2004-five-pitfalls.pdf",
+      "claim": "Pitfalls: obscuring potential and actual information flow, emphasising configuration over action, lacking coarse-grained control, inhibiting existing practice.",
+      "relevance": "Argues for decisions made in the course of action and for a coarse 'off' control, plus visibility of what actually flowed."
+    },
+    {
+      "title": "Who Gets to Know What When: Configuring Privacy Permissions in an Awareness Application",
+      "authors": "Patil, Lai",
+      "year": 2005,
+      "url": "https://research.ibm.com/publications/who-gets-to-know-what-when-configuring-privacy-permissions-in-an-awareness-application",
+      "claim": "Workers preferred group-level permissions; 'team' got sharing comparable to family during business hours; showing a full list of what the system could access did not make settings more conservative.",
+      "relevance": "Workplace evidence for group- and time-based defaults (team, working hours) instead of per-item decisions."
+    },
+    {
+      "title": "Social, Individual & Technological Issues for Groupware Calendar Systems",
+      "authors": "Palen",
+      "year": 1999,
+      "url": "https://cmci.colorado.edu/~palen/Papers/CHI99.pdf",
+      "claim": "Shared calendars expose contextualised information that invites peer judgement and raises privacy concerns, yet also lets others make useful inferences that support coordination.",
+      "relevance": "Shows both the value and the social cost of coworkers seeing each other's schedules; derived forms like free/busy sit in between."
+    },
+    {
+      "title": "Analyzing Facebook Privacy Settings: User Expectations vs. Reality",
+      "authors": "Liu, Gummadi, Krishnamurthy, Mislove",
+      "year": 2011,
+      "url": "https://conferences.sigcomm.org/imc/2011/docs/p61.pdf",
+      "claim": "Settings matched expectations only 37% of the time, and when wrong almost always exposed content to more people than expected; 36% of content kept default settings.",
+      "relevance": "Standing sharing settings drift toward oversharing; defaults dominate, so ours must be narrow."
+    },
+    {
+      "title": "A 'Nutrition Label' for Privacy",
+      "authors": "Kelley, Bresee, Cranor, Reeder",
+      "year": 2009,
+      "url": "https://cups.cs.cmu.edu/soups/2009/proceedings/a4-kelley.pdf",
+      "claim": "A standardised tabular label let participants find privacy information faster and more accurately than natural-language policies.",
+      "relevance": "A fixed, scannable summary of what a grant includes could make each owner decision fast."
+    }
+  ],
+  "gaps": [
+    "Glean: no verified description of what a user sees for results they cannot open, or of any request-access path from search.",
+    "Microsoft 365 Copilot: no verified 'request access' affordance from Copilot answers; only the VIEW-without-EXTRACT link behaviour.",
+    "Slack: no official sentence found saying private channel names are hidden from non-members; verified only that they are not browsable or joinable and their messages are excluded from non-members' search.",
+    "Epic: no Epic-authored documentation (customer-only); used two hospital guidance pages.",
+    "Indent: official docs no longer available after acquisition; used incident.io and Tailscale partner posts.",
+    "ConductorOne auto-approval policies and Okta time-bound grants: not verified on the pages read.",
+    "Okta: the two pages read contradict each other on whether requests are private by default.",
+    "ChatGPT connectors: specific confirmation UI for connector reads not found; only agent confirmations in the system card.",
+    "Claude Code 'proposed rules' wording: the docs describe saving a rule from a prompt, not a separate proposal UI.",
+    "Android photo picker and iOS App Store privacy nutrition labels: not read directly (HIG mentions labels).",
+    "No product found that shows an owner a pending request at the moment they are working on the same subject (e.g. in a meeting about it), beyond Confluence's on-page flag and Google's in-file banner.",
+    "No good team-authored design essay on sharing dialogs found; the uxdesign.cc 'design of a sharing modal' post was paywalled, and the Dropbox redesign write-up is a designer's portfolio page (https://allisonfong.work/dbx-share-redesign).",
+    "Nissenbaum full text PDF could not be fetched; the abstract page was read."
+  ]
+}

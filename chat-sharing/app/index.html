@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose What to Share</title>
+<style>
+:root {
+  --bg: #f6f5f1; --surface: #ffffff; --surface-2: #fbfaf7; --text: #1c1c1a; --muted: #6a6963;
+  --faint: #9a9890; --line: #e5e3dc; --line-strong: #d3d0c6;
+  --share: #1d7552; --share-bg: #e5f3ec; --share-line: #b9dfcb;
+  --keep: #4f5666; --keep-bg: #eceef2; --keep-line: #cdd2db;
+  --decide: #a65a00; --decide-bg: #fcf0df; --decide-line: #f0cf9f;
+  --mark: #fff0b3; --mark-text: #5c4500;
+  --primary: #1c1c1a; --primary-text: #ffffff;
+  --shadow: 0 1px 2px rgba(20,20,10,.05), 0 2px 8px rgba(20,20,10,.04);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141413; --surface: #1d1d1b; --surface-2: #222220; --text: #ecebe5; --muted: #a3a29b;
+    --faint: #75746e; --line: #302f2c; --line-strong: #44433f;
+    --share: #62c79c; --share-bg: #15342a; --share-line: #24543f;
+    --keep: #aeb4c2; --keep-bg: #262a31; --keep-line: #3a404b;
+    --decide: #f2a84e; --decide-bg: #382812; --decide-line: #5c4320;
+    --mark: #4a3d12; --mark-text: #ffe7a0;
+    --primary: #ecebe5; --primary-text: #141413;
+    --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141413; --surface: #1d1d1b; --surface-2: #222220; --text: #ecebe5; --muted: #a3a29b;
+  --faint: #75746e; --line: #302f2c; --line-strong: #44433f;
+  --share: #62c79c; --share-bg: #15342a; --share-line: #24543f;
+  --keep: #aeb4c2; --keep-bg: #262a31; --keep-line: #3a404b;
+  --decide: #f2a84e; --decide-bg: #382812; --decide-line: #5c4320;
+  --mark: #4a3d12; --mark-text: #ffe7a0;
+  --primary: #ecebe5; --primary-text: #141413;
+  --shadow: none; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  padding-bottom: 96px;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+
+/* Intro */
+header.intro { padding: 40px 0 8px; }
+.eyebrow { font-size: 13px; color: var(--muted); letter-spacing: .02em; margin: 0 0 8px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -.01em; font-weight: 650; }
+.lede { color: var(--muted); margin: 0 0 20px; max-width: 640px; }
+.promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 24px; padding: 0; list-style: none; }
+.promises li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; color: var(--muted); }
+.promises strong { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; font-size: 14px; }
+@media (max-width: 680px) { .promises { grid-template-columns: 1fr; } h1 { font-size: 24px; } }
+
+/* Toolbar */
+.toolbar { display: flex; gap: 10px; align-items: center; margin: 8px 0 16px; flex-wrap: wrap; }
+.search { flex: 1 1 280px; position: relative; }
+.search input {
+  width: 100%; padding: 10px 12px 10px 36px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--text); font: inherit;
+}
+.search input:focus { outline: 2px solid var(--share-line); border-color: var(--share); }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+.decide-note { font-size: 13.5px; color: var(--decide); background: var(--decide-bg); border: 1px solid var(--decide-line); padding: 8px 12px; border-radius: 10px; }
+.decide-note.done { color: var(--share); background: var(--share-bg); border-color: var(--share-line); }
+
+/* Category cards */
+.cat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.cat.undecided { border-color: var(--decide-line); }
+.cat-head { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; padding: 18px 20px 14px; align-items: start; }
+.cat-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; font-size: 17px; font-weight: 620; }
+.cat-desc { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 520px; }
+.hint { font-size: 12px; font-weight: 550; padding: 2px 8px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+.hint.share { color: var(--share); background: var(--share-bg); border-color: var(--share-line); }
+.hint.keep { color: var(--keep); background: var(--keep-bg); border-color: var(--keep-line); }
+.hint.undecided { color: var(--decide); background: var(--decide-bg); border-color: var(--decide-line); }
+.cat-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.tally { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.tally b { color: var(--text); font-weight: 600; }
+@media (max-width: 680px) { .cat-head { grid-template-columns: 1fr; } .cat-side { align-items: flex-start; } }
+
+.bar { display: flex; height: 4px; background: var(--line); }
+.bar span { display: block; height: 100%; transition: width .2s; }
+.bar .s { background: var(--share); } .bar .k { background: var(--keep); opacity: .55; } .bar .u { background: var(--decide); opacity: .7; }
+
+/* Segmented control */
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 9px; padding: 2px; background: var(--surface-2); gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; font-size: 13.5px; color: var(--muted); font-weight: 520; white-space: nowrap; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"].s { background: var(--share-bg); color: var(--share); box-shadow: inset 0 0 0 1px var(--share-line); }
+.seg button[aria-pressed="true"].k { background: var(--keep-bg); color: var(--keep); box-shadow: inset 0 0 0 1px var(--keep-line); }
+.seg.sm button { padding: 4px 10px; font-size: 12.5px; }
+.seg.xs button { padding: 3px 8px; font-size: 12px; }
+
+.expander { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--muted); font-size: 13.5px; padding: 0; text-align: left; }
+.expander:hover { color: var(--text); }
+.chev { transition: transform .15s; }
+[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.cat-foot { padding: 0 20px 14px; }
+
+/* Subcategories */
+.subs { border-top: 1px solid var(--line); background: var(--surface-2); }
+.sub { border-bottom: 1px solid var(--line); }
+.sub:last-child { border-bottom: 0; }
+.sub-head { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 12px 20px; align-items: center; }
+.sub-name { font-weight: 560; font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.sub-count { color: var(--faint); font-weight: 400; font-size: 13px; }
+.sub-samples { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.sub-ctrl { display: flex; align-items: center; gap: 10px; }
+.reset { border: 0; background: none; color: var(--faint); font-size: 12px; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.sub-meta { display: flex; gap: 14px; align-items: center; margin-top: 4px; }
+@media (max-width: 680px) { .sub-head { grid-template-columns: 1fr; } }
+
+/* Chat rows */
+.chats { padding: 0 12px 10px 20px; }
+.chat { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 10px 10px; border-radius: 10px; align-items: start; }
+.chat:hover { background: var(--surface); }
+.chat-title { border: 0; background: none; padding: 0; text-align: left; font-weight: 540; font-size: 14px; color: var(--text); }
+.chat-title:hover { text-decoration: underline; text-underline-offset: 2px; }
+.chat-date { color: var(--faint); font-size: 12.5px; margin-left: 6px; font-weight: 400; }
+.chat-sum { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+.flags { font-size: 12.5px; color: var(--decide); margin-top: 3px; }
+.flags .also { color: var(--faint); }
+.chat.is-keep .chat-title, .chat.is-keep .chat-sum { opacity: .55; }
+.more { border: 0; background: none; color: var(--share); font-size: 13px; padding: 6px 10px; font-weight: 540; }
+@media (max-width: 680px) { .chat { grid-template-columns: 1fr; } }
+
+/* Search results */
+.results { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 8px 8px 12px; margin-bottom: 16px; }
+.results-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 8px 8px; flex-wrap: wrap; }
+.results-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.btn { border: 1px solid var(--line-strong); background: var(--surface); padding: 7px 14px; border-radius: 9px; font-size: 13.5px; font-weight: 540; }
+.btn:hover { border-color: var(--text); }
+.btn.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.btn.primary:disabled { opacity: .4; cursor: not-allowed; }
+
+.left-out { color: var(--muted); font-size: 13.5px; margin: 18px 4px 0; }
+.left-out ul { margin: 8px 0 0; padding-left: 18px; columns: 2; font-size: 13px; }
+@media (max-width: 680px) { .left-out ul { columns: 1; } }
+
+/* Bottom bar */
+.dock { position: fixed; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); z-index: 5; }
+.dock .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 12px; flex-wrap: wrap; }
+.dock-counts { display: flex; gap: 16px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.dot.s { background: var(--share); } .dot.k { background: var(--keep); opacity: .6; } .dot.u { background: var(--decide); }
+.dock-counts b { color: var(--text); font-weight: 600; }
+
+/* Drawer */
+.scrim { position: fixed; inset: 0; background: rgba(10,10,8,.35); z-index: 10; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100%); background: var(--surface); z-index: 11; transform: translateX(100%); transition: transform .2s ease; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.drawer.open { transform: none; }
+.drawer-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+.drawer-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.drawer h2 { font-size: 18px; margin: 0; line-height: 1.3; }
+.close { border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; padding: 2px 6px; }
+.drawer-meta { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+.drawer-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.drawer-note { font-size: 12.5px; color: var(--muted); }
+.drawer-body { overflow: auto; padding: 16px 20px 32px; flex: 1; }
+.msg { margin-bottom: 16px; }
+.msg-who { font-size: 12px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.msg-text { white-space: pre-wrap; word-wrap: break-word; font-size: 14px; }
+.msg.person .msg-text { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.removed { font-size: 12.5px; color: var(--faint); margin-top: 6px; font-style: italic; }
+mark.r { background: var(--mark); color: var(--mark-text); border-radius: 4px; padding: 0 4px; font-size: .92em; }
+
+/* Dialog */
+dialog { border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(560px, calc(100% - 32px)); background: var(--surface); color: var(--text); }
+dialog::backdrop { background: rgba(10,10,8,.4); }
+.dlg { padding: 22px 24px; }
+.dlg h2 { margin: 0 0 6px; font-size: 20px; }
+.dlg p { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+.sumtable { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px; }
+.sumtable td { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.sumtable td.n { text-align: right; color: var(--muted); width: 90px; }
+.sumtable tr.total td { font-weight: 600; color: var(--text); border-bottom: 0; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.steps { margin: 0 0 18px; padding-left: 20px; font-size: 14px; }
+.steps li { margin-bottom: 6px; }
+code { font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <p class="eyebrow">Claude chat review</p>
+    <h1>Choose what to share</h1>
+    <p class="lede" id="lede"></p>
+    <ul class="promises">
+      <li><strong>Local download</strong>This page saves a file. You decide whether to send it.</li>
+      <li><strong>Check the text</strong>Names, private details and file names can remain.</li>
+      <li><strong>Before sharing</strong>Agree who can read the file and when they will delete it.</li>
+    </ul>
+  </header>
+
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr">Search your chats</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search titles and summaries, e.g. a client's name" autocomplete="off">
+    </label>
+    <div id="decideNote" class="decide-note"></div>
+  </div>
+
+  <div id="results"></div>
+  <main id="cats"></main>
+  <div id="leftOut" class="left-out"></div>
+</div>
+
+<div class="dock">
+  <div class="wrap">
+    <div class="dock-counts" id="dockCounts"></div>
+    <button class="btn primary" id="reviewBtn">Review and create file</button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Chat preview"></aside>
+<dialog id="dlg"></dialog>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.SHARE_DATA;
+  const SUB = D.subcategories;
+  const CATS = D.menu.categories;
+  const LEFT = D.menu.left_out;
+  const catOfSub = {};
+  CATS.forEach(c => c.subcategories.forEach(s => catOfSub[s] = c.id));
+  const HES = { high: 3, medium: 2, low: 1, none: 0 };
+  const chats = D.chats.filter(c => !LEFT[c.primary]);
+  const leftOut = D.chats.filter(c => LEFT[c.primary]);
+  const byId = Object.fromEntries(D.chats.map(c => [c.id, c]));
+  const bySub = {};
+  chats.forEach(c => (bySub[c.primary] ||= []).push(c));
+  Object.values(bySub).forEach(list => list.sort((a, b) =>
+    (HES[b.hesitation] - HES[a.hesitation]) || (b.concerns.length - a.concerns.length) || b.date.localeCompare(a.date)));
+
+  // State
+  const KEY = 'chat-share-v1';
+  let S = { cat: {}, sub: {}, chat: {} };
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) S = saved; } catch (e) {}
+  CATS.forEach(c => { if (!(c.id in S.cat)) S.cat[c.id] = c.default; });
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const open = { cats: new Set(), subs: new Set(), full: new Set() };
+  let query = '';
+
+  const subEff = s => S.sub[s] || S.cat[catOfSub[s]] || 'share';
+  const chatEff = c => {
+    if (S.chat[c.id]) return S.chat[c.id];
+    const states = [c.primary, ...c.tags].map(subEff);
+    if (states.includes('keep')) return 'keep';
+    if (states.includes('undecided')) return 'undecided';
+    return 'share';
+  };
+  const tally = list => list.reduce((t, c) => (t[chatEff(c)]++, t), { share: 0, keep: 0, undecided: 0 });
+
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const chev = '<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+
+  const seg = (scope, id, state, size = '') => `
+    <div class="seg ${size}" role="group" aria-label="Share or keep">
+      <button class="s" data-act="set" data-scope="${scope}" data-id="${id}" data-val="share" aria-pressed="${state === 'share'}">Share</button>
+      <button class="k" data-act="set" data-scope="${scope}" data-id="${id}" data-val="keep" aria-pressed="${state === 'keep'}">Keep private</button>
+    </div>`;
+
+  const bar = t => {
+    const n = t.share + t.keep + t.undecided || 1;
+    return `<div class="bar" aria-hidden="true"><span class="s" style="width:${t.share / n * 100}%"></span><span class="u" style="width:${t.undecided / n * 100}%"></span><span class="k" style="width:${t.keep / n * 100}%"></span></div>`;
+  };
+
+  const chatRow = (c, showWhere = false) => {
+    const st = chatEff(c);
+    const others = c.tags.filter(t => t !== c.primary).map(t => SUB[t].label);
+    const flags = c.concerns.length ? `<div class="flags">Flagged: ${esc(c.concerns.join(' · '))}${others.length ? ` <span class="also">· also in ${esc(others.join(', '))}</span>` : ''}</div>`
+      : (others.length ? `<div class="flags"><span class="also">Also in ${esc(others.join(', '))}</span></div>` : '');
+    const where = showWhere ? `<div class="chat-sum">${esc(SUB[c.primary].label)}</div>` : '';
+    return `<div class="chat ${st === 'keep' ? 'is-keep' : ''}">
+      <div>
+        <button class="chat-title" data-act="preview" data-id="${c.id}">${esc(c.title)}</button><span class="chat-date">${fmtDate(c.date)}</span>
+        <p class="chat-sum">${esc(c.summary)}</p>${flags}${where}
+      </div>
+      <div>${seg('chat', c.id, st, 'xs')}</div>
+    </div>`;
+  };
+
+  function renderCats() {
+    document.getElementById('cats').innerHTML = CATS.map(cat => {
+      const subs = cat.subcategories.filter(s => bySub[s]);
+      const list = subs.flatMap(s => bySub[s]);
+      if (!list.length) return '';
+      const t = tally(list);
+      const st = S.cat[cat.id];
+      const hintClass = cat.default;
+      const isOpen = open.cats.has(cat.id);
+      const tallyText = t.undecided === list.length ? `<b>${list.length}</b> chat${list.length === 1 ? '' : 's'}` :
+        t.keep === list.length ? `All <b>${list.length}</b> kept private` :
+        t.share === list.length ? `All <b>${list.length}</b> shared` :
+        `Sharing <b>${t.share}</b> of ${list.length}`;
+      return `<section class="cat ${st === 'undecided' && t.undecided ? 'undecided' : ''}" id="cat-${cat.id}">
+        <div class="cat-head">
+          <div>
+            <h2 class="cat-title">${esc(cat.label)} <span class="hint ${hintClass}">${esc(cat.hint)}</span></h2>
+            <p class="cat-desc">${esc(cat.description)}</p>
+          </div>
+          <div class="cat-side">${seg('cat', cat.id, st)}<span class="tally">${tallyText}</span></div>
+        </div>
+        <div class="cat-foot">
+          <button class="expander" data-act="toggleCat" data-id="${cat.id}" aria-expanded="${isOpen}">${chev}${isOpen ? 'Hide' : 'Show'} ${plural(subs.length, 'group')}</button>
+        </div>
+        ${bar(t)}
+        ${isOpen ? `<div class="subs">${subs.map(s => renderSub(s)).join('')}</div>` : ''}
+      </section>`;
+    }).join('');
+  }
+
+  function renderSub(s) {
+    const list = bySub[s];
+    const t = tally(list);
+    const st = subEff(s);
+    const isOpen = open.subs.has(s);
+    const full = open.full.has(s);
+    const shown = full ? list : list.slice(0, 8);
+    const overridden = !!S.sub[s];
+    const mixed = t.share && (t.keep || t.undecided);
+    return `<div class="sub">
+      <div class="sub-head">
+        <div style="min-width:0">
+          <div class="sub-name">${esc(SUB[s].label)} <span class="sub-count">${plural(list.length, 'chat')}${mixed ? ` · sharing ${t.share}` : ''}</span></div>
+          <div class="sub-samples">${esc(list.slice(0, 4).map(c => c.title).join(' · '))}</div>
+          <div class="sub-meta"><button class="expander" data-act="toggleSub" data-id="${s}" aria-expanded="${isOpen}">${chev}${isOpen ? 'Hide chats' : 'See chats'}</button></div>
+        </div>
+        <div class="sub-ctrl">${overridden ? `<button class="reset" data-act="reset" data-id="${s}">Follow category</button>` : ''}${seg('sub', s, st, 'sm')}</div>
+      </div>
+      ${isOpen ? `<div class="chats">${shown.map(c => chatRow(c)).join('')}${list.length > shown.length ? `<button class="more" data-act="full" data-id="${s}">Show all ${list.length}</button>` : ''}</div>` : ''}
+    </div>`;
+  }
+
+  function matches() {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return null;
+    return chats.filter(c => (c.title + ' ' + c.summary).toLowerCase().includes(q));
+  }
+
+  function renderResults() {
+    const el = document.getElementById('results');
+    const m = matches();
+    if (!m) { el.innerHTML = ''; return; }
+    const t = tally(m);
+    el.innerHTML = `<div class="results">
+      <div class="results-head"><p>${plural(m.length, 'chat')} match “${esc(query.trim())}”${m.length ? ` · sharing ${t.share}` : ''}</p>
+      ${m.length ? `<button class="btn" data-act="keepAll">Keep all ${m.length} private</button>` : ''}</div>
+      ${m.slice(0, 50).map(c => chatRow(c, true)).join('')}
+      ${m.length > 50 ? `<p class="chat-sum" style="padding:6px 10px">Showing the first 50. Narrow the search to see the rest.</p>` : ''}
+    </div>`;
+  }
+
+  function renderLeftOut() {
+    const el = document.getElementById('leftOut');
+    if (!leftOut.length) { el.innerHTML = ''; return; }
+    const isOpen = open.cats.has('_left');
+    el.innerHTML = `<button class="expander" data-act="toggleCat" data-id="_left" aria-expanded="${isOpen}">${chev}${plural(leftOut.length, 'chat')} left out because they're empty or a single line</button>
+      ${isOpen ? `<ul>${leftOut.map(c => `<li>${esc(c.title)}</li>`).join('')}</ul>` : ''}`;
+  }
+
+  function renderStatus() {
+    const t = tally(chats);
+    const pending = CATS.filter(c => S.cat[c.id] === 'undecided' && c.subcategories.some(s => (bySub[s] || []).some(ch => chatEff(ch) === 'undecided')));
+    document.getElementById('dockCounts').innerHTML =
+      `<span><i class="dot s"></i>Sharing <b>${t.share}</b></span><span><i class="dot k"></i>Keeping <b>${t.keep}</b></span>${t.undecided ? `<span><i class="dot u"></i>Undecided <b>${t.undecided}</b></span>` : ''}`;
+    const note = document.getElementById('decideNote');
+    if (pending.length) {
+      note.className = 'decide-note';
+      note.innerHTML = `${pending.length === 1 ? 'One category needs' : `${pending.length} categories need`} your decision: ${pending.map(c => `<a href="#cat-${c.id}" style="color:inherit">${esc(c.label)}</a>`).join(', ')}`;
+    } else {
+      note.className = 'decide-note done';
+      note.textContent = 'Every category is decided. You can still change anything.';
+    }
+    const btn = document.getElementById('reviewBtn');
+    btn.disabled = t.undecided > 0 || t.share === 0;
+    btn.textContent = t.undecided ? `Decide ${plural(t.undecided, 'more chat')} first` : 'Review and create file';
+  }
+
+  function render() { renderResults(); renderCats(); renderLeftOut(); renderStatus(); if (drawerId) renderDrawer(); }
+
+  // Drawer
+  let drawerId = null;
+  const fmtText = s => esc(s).replace(/⟦([^⟧]+)⟧/g, (_, l) => `<mark class="r" title="Replaced before sharing">${l}</mark>`);
+  function renderDrawer() {
+    const c = byId[drawerId];
+    const st = chatEff(c);
+    const nRed = c.messages.reduce((n, m) => n + (m.text.match(/⟦/g) || []).length, 0);
+    const removed = new Set(c.messages.flatMap(m => m.removed));
+    document.getElementById('drawer').innerHTML = `
+      <div class="drawer-head">
+        <div class="drawer-top"><h2>${esc(c.title)}</h2><button class="close" data-act="close" aria-label="Close">×</button></div>
+        <div class="drawer-meta">${fmtDate(c.date)} · ${esc(SUB[c.primary].label)} · ${plural(c.messages.length, 'message')}</div>
+        <div class="drawer-row">${seg('chat', c.id, st, 'sm')}
+          <span class="drawer-note">Check this text before sharing.${nRed ? ` ${plural(nRed, 'item')} <mark class="r">highlighted</mark> are replaced.` : ''}${removed.size ? ` Attachments and connector results are removed.` : ''}</span></div>
+      </div>
+      <div class="drawer-body">${c.messages.map(m => `
+        <div class="msg ${m.role}"><div class="msg-who">${m.role === 'person' ? 'You' : 'Claude'}</div>
+          ${m.text ? `<div class="msg-text">${fmtText(m.text)}</div>` : ''}
+          ${m.removed.length ? `<div class="removed">Removed: ${esc(m.removed.join(', '))}</div>` : ''}
+        </div>`).join('')}</div>`;
+  }
+  function openDrawer(id) {
+    drawerId = id; renderDrawer();
+    document.getElementById('drawer').classList.add('open');
+    document.getElementById('drawer').setAttribute('aria-hidden', 'false');
+    document.getElementById('scrim').classList.add('open');
+  }
+  function closeDrawer() {
+    drawerId = null;
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('drawer').setAttribute('aria-hidden', 'true');
+    document.getElementById('scrim').classList.remove('open');
+  }
+
+  // Review and export
+  const dlg = document.getElementById('dlg');
+  function openReview() {
+    const rows = CATS.map(cat => {
+      const list = cat.subcategories.flatMap(s => bySub[s] || []);
+      return list.length ? `<tr><td>${esc(cat.label)}</td><td class="n">${tally(list).share} of ${list.length}</td></tr>` : '';
+    }).join('');
+    const t = tally(chats);
+    dlg.innerHTML = `<div class="dlg">
+      <h2>Ready to create your file</h2>
+      <p>The file holds the ${plural(t.share, 'chat')} you chose, cleaned as shown in each preview. Nothing is sent yet.</p>
+      <table class="sumtable">${rows}<tr class="total"><td>Total shared</td><td class="n">${t.share}</td></tr></table>
+      <div class="dlg-actions"><button class="btn" data-act="dlgClose">Back</button><button class="btn primary" data-act="export">Create share file</button></div>
+    </div>`;
+    dlg.showModal();
+  }
+  function exportFile() {
+    const picked = chats.filter(c => chatEff(c) === 'share');
+    const strip = s => s.replace(/⟦([^⟧]+)⟧/g, '[$1]');
+    const payload = {
+      format: 'claude-chat-share/1',
+      created: new Date().toISOString(),
+      chats: picked.map(c => ({
+        id: c.id, title: c.title, date: c.date,
+        category: catOfSub[c.primary], group: SUB[c.primary].label, summary: c.summary,
+        messages: c.messages.map(m => ({ role: m.role, text: strip(m.text), removed: m.removed })),
+      })),
+    };
+    const name = `chats-to-share-${new Date().toISOString().slice(0, 10)}.json`;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    dlg.innerHTML = `<div class="dlg">
+      <h2>File created</h2>
+      <p>${plural(picked.length, 'chat')} saved to <code>${name}</code> in your Downloads folder.</p>
+      <ol class="steps">
+        <li>Check the downloaded file before sending it to anyone.</li>
+        <li>Keep the file private until you decide to share it.</li>
+      </ol>
+      <div class="dlg-actions"><button class="btn primary" data-act="dlgClose">Done</button></div>
+    </div>`;
+  }
+
+  // Events
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) { if (e.target.id === 'scrim') closeDrawer(); return; }
+    const { act, id, scope, val } = b.dataset;
+    if (act === 'set') {
+      if (scope === 'cat') { S.cat[id] = val; CATS.find(c => c.id === id).subcategories.forEach(s => delete S.sub[s]); }
+      if (scope === 'sub') S.sub[id] = val;
+      if (scope === 'chat') S.chat[id] = val;
+      save(); render();
+    } else if (act === 'reset') { delete S.sub[id]; save(); render(); }
+    else if (act === 'toggleCat') { open.cats.has(id) ? open.cats.delete(id) : open.cats.add(id); render(); }
+    else if (act === 'toggleSub') { open.subs.has(id) ? open.subs.delete(id) : open.subs.add(id); render(); }
+    else if (act === 'full') { open.full.add(id); render(); }
+    else if (act === 'preview') openDrawer(id);
+    else if (act === 'close') closeDrawer();
+    else if (act === 'keepAll') { matches().forEach(c => S.chat[c.id] = 'keep'); save(); render(); }
+    else if (act === 'dlgClose') dlg.close();
+    else if (act === 'export') exportFile();
+  });
+  document.getElementById('reviewBtn').addEventListener('click', openReview);
+  document.getElementById('q').addEventListener('input', e => { query = e.target.value; renderResults(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerId) closeDrawer(); });
+
+  document.getElementById('lede').textContent =
+    `Claude read your ${D.chats.length} conversations on this computer and sorted them by what's in them. ` +
+    `Personal life starts as kept private, everyday work starts as shared, and a few kinds of chats are your call. ` +
+    `Open any category to change a group or a single chat, and click a chat's title to see exactly what would be sent.`;
+  render();
+})();
+</script>
+</body>
+</html>
