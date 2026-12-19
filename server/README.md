@@ -1,6 +1,6 @@
 # The agent server
 
-How the server that runs my unattended agents is built: its Linux users, folders, permissions and services, and the code that lets agents use my accounts without holding my tokens. The decisions, what they resist and their known gaps are in [../broker](../broker).
+How the server that runs my unattended agents is built: its Linux users, folders, permissions and services, and the code that lets agents use my accounts without holding my tokens. The decisions, what they resist and their known gaps are in [../broker](../broker). What agents can reach through it, source by source, is in [../clerk/docs/capabilities.md](../clerk/docs/capabilities.md): read that first.
 
 - [docs/setup.md](docs/setup.md): the server's current state and how to rebuild it. Start with "Agent user" and "Who can send".
 - [server/agent-broker](server/agent-broker): the credential broker, its client, routes and tests.

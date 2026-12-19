@@ -1,11 +1,23 @@
-# Canon
+# Canon: asking a library and checking the answer
 
-[Try the library](https://alejoacelas.github.io/agent-desk-setup/canon/). Pick a question, open a passage and check what the next paragraph does to the interpretation. In the forecast example, the next paragraph gives a reason to doubt the comparison.
+A page for asking a question across a collection of works and checking each answer against the text it came from. The real library is private and is not in this repository. This folder holds one self-contained demo of its Ask screen: [try it](https://alejoacelas.github.io/agent-desk-setup/canon/).
 
-I wanted to ask questions across books, talks and films and still be able to check the answer. Three choices shape the library.
 
-- **Keep the reason a work got in.** Each shelf records whose recommendations it follows. Agreement across fields counts more than repeated mentions in one field. This helps surface work that travels between communities, but can bury a specialist’s best source.
-- **Keep the address of the evidence.** Numbered paragraphs and time-stamped transcripts point back to the text or clip. A reader can check a claim without rereading a book. A transcript can still miss a visual cue, and a short clip can leave out a qualification.
-- **Show leads before interpretation.** The first pass searches the index. A second pass reads the leading works in full and compares passages. People can inspect leads while they wait, but a work missed in the first pass may never get read.
+## Decisions
 
-The demo adapts the Ask screen. Four fictional notes, local keyword matching and prewritten interpretations stand in for the private collection and models. It illustrates the reading experience. It cannot measure search quality. Ratings reset on reload.
+1. **Every passage carries its paragraph number, and the paragraphs before and after it are one click away.** The reader can test an interpretation against the surrounding text without opening the whole work. In the demo's "Two rounds of estimates" note, the next paragraph says the comparison could not isolate the effect the quote seems to show. The cost: the reader gets one paragraph on each side, and has to open it to be corrected.
+2. **Matching passages are listed before any interpretation.** "Quick picks" gives titles and paragraph numbers. "Deep reading" follows, with one line per passage on why it matters and, when two matches share a shelf, a paragraph comparing them. The cost: interpretation covers only what the search found, so a work the search misses is never read.
+3. **Works sit on shelves, and a question can be limited to one shelf.** The cost: a matching passage on another shelf is not shown.
+4. **The demo is one file that makes no network request.** Its content policy blocks every outside load, so the notes, the search and the interpretations are all written into the page. It opens anywhere and exposes nothing from the private collection. The cost: nothing in it is the real search or a real model.
+
+## Limits
+
+- The demo holds four invented field notes on two shelves. It shows how reading and checking work, and says nothing about search quality.
+- Search is keyword matching on words of four letters or more. Notes are ranked by how many of the question's words they contain.
+- The interpretations are prewritten. The comparison paragraph exists for two cases only.
+- Each passage can be rated 1 to 3. Ratings are kept in memory, nothing uses them, and they reset on reload.
+- How the real library chooses its works, builds its index and writes its interpretations is not documented here.
+
+## What is here
+
+- [index.html](index.html): the whole demo. The four notes are the `works` list at the top of the script, and `show()` does the matching and builds the page.
