@@ -1,26 +1,40 @@
-# What the credential broker stops
+# Credential broker and send gate
 
-**I use this to prevent routine mistakes. I would not rely on it to contain a determined agent with terminal access.** A job can use a credential’s authority without ever seeing the credential. A rule that blocks sending through one tool says little about what a person or agent can do through another.
+On my server, agents run unattended with every permission prompt turned off. The broker lets them act with my accounts without holding my tokens. The send gate stops them from messaging other people unless I confirm.
 
-Suppose a background job is asked to write a reply. I want a draft waiting for me tomorrow, with no chance that a routine choice of “send” in the usual mail tool delivers it tonight. I also want a separately authorised job to be able to send it when I ask.
 
-| Situation | What happens on the intended path | Where that promise ends |
-| --- | --- | --- |
-| A job needs an API token | A process under a different Unix account adds the header for a configured upstream. The job needn't put the token in a prompt, environment or log. | An allowed API can still return sensitive data or make changes. Loopback alone does not identify a caller. |
-| A job tries to send mail | The command broker checks the calling Unix user. Unless the user can send or the recipients are explicitly allowed, it adds a flag that disables sending in my mail client. | This depends on that client implementing the flag. It doesn't govern a signed-in browser or every way to invite someone to an event. |
-| An agent uses a built-in connector | A separate hook checks selected mail, chat, calendar and file-sharing actions before execution. | This covers the connectors and action names the hook recognises. Other clients are outside it. |
-| A job asks for a file | The broker checks paths and stages shared files before running a command. | Files the job can already read remain available to it. This doesn't establish project-level confidentiality. |
+## Decisions
 
-## Why split it this way?
+1. **Agents run as a Linux user with no administrator rights that can't read my files.** The tokens sit with my own user.
+2. **A process under my user does the privileged part.** It runs a few command-line tools for the agent, or forwards the agent's web requests to a service with the secret added. The agent uses the credential and never sees it.
+3. **A route is defined by an entry in my password manager, which only I write.** An agent can't point one of my secrets at a server of its choosing. A route can list the only requests it forwards: the route that reads Slack with my own session allows reads and nothing else.
+4. **Only one other Linux user may send to other people**, and it runs only after I confirm on a page the agent can't reach. Everyone else drafts. Two places enforce this, a check inside the agent tool and a rule in the broker, and both read one file that only the administrator writes.
 
-Keeping secrets in one process makes rotation easier and reduces accidental disclosure. Running routine work and approved work under different users lets the operating system identify callers on the Unix socket. The HTTP proxy makes existing clients easier to adapt, but its optional path list only compares paths. It doesn't decide whether a particular recipient, document or request body is appropriate.
+## What it resists, and what it doesn't
 
-The important test is whether an unapproved message can reach another person. Checking that one tool refuses a send is a much narrower test. I haven't established the broader guarantee. For sensitive team work I'd start with narrowly scoped service identities, isolation between projects and independent review of every path that can move data out.
+**It resists** an agent reading or exporting a token, and an agent sending mail or a chat message through the usual tools because sending seemed like the next step.
 
-## Read the implementation
+**It does not resist** an agent that looks for another way. That is by design: I wanted friction, so that agents don't do these things by default. The known gaps are of three kinds:
 
-1. [Client](client.py) forwards command arguments and input over a Unix socket.
-2. [Broker](broker.py) contains the command checks, file staging, credential cache and HTTP proxy. Look at `gated`, `check`, `Commands` and `Proxy`.
-3. [Connector hook](send_gate.py) illustrates the separate check for agent tools.
+- **Other paths to the same outcome.** A signed-in browser can still press Send. The gate checks named actions in named tools, so any tool it wasn't written for is outside it.
+- **The power of an allowed credential.** A route grants whatever its token can do. An agent that may push code as me can change code that later runs with more rights than it has. An audit found this on 27 October and I deferred the fix.
+- **A trusted user running code an untrusted user can change.** The user allowed to send runs a program the agent's user can replace. Found on 3 December, still open.
 
-These are extracts from a Linux setup. Service names are examples. They depend on local command builds, a secret reader, Unix permissions and operator-owned configuration omitted here. Don't run the proxy with production credentials on the strength of this example.
+Nobody independent has reviewed any of it.
+
+## How it was made
+
+It started with a question on 24 October 2026. I had just given my email jobs full access and asked what the main risks were. The answer was instructions hidden in "email that anyone in the world can send you". I proposed keeping only administrator rights out of bounds and passing credentials "using an agent proxy". The agent listed six things the jobs could reach, and the first version shipped that evening.
+
+Every restriction since came from a question I asked or an audit I asked an agent to run, and none came from an agent misusing access:
+
+- **27 October:** a scan found that the agent could swap a file the broker had already checked for a link to my credentials. The broker now works on private copies.
+- **9 November:** routes moved into the password manager after I tried three times to give agents access to one service and failed each time.
+- **21 November:** an audit found three ways around the checks, including a request path written so that an allowed action led to a forbidden one.
+- **23 November:** the send rule. Until then, in my words, "its restrictions are mostly prompt based". Before designing it the agent counted: in three months the AI had sent 4 emails to another person with nobody watching.
+
+Approval by Telegram buttons was designed and replaced the same evening by drafts and a confirm page.
+
+## What is here
+
+[broker.py](broker.py) (command checks, file staging, the web proxy), [client.py](client.py) (what the agent runs) and [send_gate.py](send_gate.py) (the check inside the agent tool). They are extracts from one Linux server and depend on its users, permissions and password manager. Don't run the proxy with real credentials on the strength of this copy.

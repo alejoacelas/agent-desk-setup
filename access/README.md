@@ -1,24 +1,38 @@
-# What information was missing?
+# Finding what an agent was missing
 
-A researcher spends twenty minutes reconstructing why a forecast changed. Someone pastes one sentence from a meeting. Should the agent have had access to every meeting? The sentence might have been enough. Or it might already have been in a document the agent skipped.
+A written procedure for turning finished tasks into requests for access. It is my attempt at one question: how someone learns that information they can't see would have helped. It is a document an agent follows, and no system runs it yet.
 
-The [review prompt](find-missing-access.md) takes a finished task, the tools and instructions available at the time, and a record of what the agent tried. It asks for evidence of a concrete cost before proposing a change. Run it inside the same confidentiality boundary as the task.
 
-| What the record shows | What I would change |
-| --- | --- |
-| The decision was in an accessible note | Improve the search instructions. |
-| Only the project owner knows why | Ask for a sentence the owner is comfortable sharing. |
-| Several projects repeatedly need the same figures | Ask whether a recurring extract would save the owner time. |
-| A search returned nothing and the agent never checked its permissions | Investigate before requesting access. |
+## Decisions
 
-## Why count requests?
+1. **Start from a finished task, after the fact.** The agent reads the task's record and marks where it went badly: the person pasted something that already existed, corrected a guess, did a step by hand, or a tool refused. A request is born from a real cost, so the person asked sees what it would have saved. The cost: nothing is learned until a task has already gone badly.
+2. **Sort "didn't look" from "couldn't reach" first.** In the one trial, half of what looked like missing access was the agent not looking in a place it could already reach. Those become instructions, and no one is asked for anything.
+3. **Ask for the least that would do.** One answer, one item or one setting before standing access to a source, which is the last resort.
+4. **Few requests, and a count carries the argument.** At most three per task. A request reaches a person only after the same need has come up in three projects, or once a single task delivered a wrong result because of it. A declined request isn't raised again unless its count doubles.
+5. **A request for someone's material goes to that person,** and is written so it reveals no more of the task than they need to answer.
 
-Agents rarely ask for sources they don't know exist. Reviewing a failed task makes the cost visible. The prompt proposes at most three requests per task and usually waits for three distinct projects before interrupting an owner. A consequential error can justify asking sooner. Batching saves attention but can hide a rare, urgent need.
+## Limits
 
-**The count is a design proposal.** An early trial on six sessions produced twelve candidate requests. I revised the prompt afterward. I haven't tested the revision or measured how many requests owners would grant.
+- Tried once, on six of my own tasks. It produced 12 requests and 13 flaws in the procedure. The document was revised for the flaws and not run again.
+- Nobody has tested whether the people asked would find the requests worth answering, which is the whole question.
+- Where a project's existence is confidential, the procedure half works. A request starts from what a task lacked, so nobody needs a list of restricted files. It fails at the step where the agent must name who to ask.
+- Undecided: where the count across tasks is kept, and whether this runs nightly.
 
-## What if even the project name is secret?
+## How it was made
 
-A shared list of titles, tags or denied requests can disclose the very thing access controls are meant to hide. In that setting I'd keep the tally with an authorised reviewer and let the requester describe the gap in their own work. The reviewer could provide a fact, decline or say nothing about the source. The prompt itself enforces none of those permissions.
+One afternoon, 7 December 2026, about two hours. I started from the question of replicating my knowledge base across an organisation: what people would hold back, and what would let agents act on someone's information "in a way that doesn't reveal it fully to others".
 
-[Compare 40 access interfaces and 15 readings](survey.md) or inspect the [research notes](existing-interfaces.json). The useful question for each is what a person learns **before** access is granted, including through notifications, previews and version history.
+It began as research. An agent pulled real examples from four research datasets of hard sharing decisions, then surveyed 40 products and 15 write-ups on how existing tools ask people to decide who sees what. The nearest shipped version of what I wanted turned out to be the iPhone's contact picker: the system searches, and the owner releases one item.
+
+In between I dictated three principles, which are the part I'd keep whatever the mechanism:
+
+1. **Discovery.** Agents "should be able to find out if more access would help them", and that turns into a request the owner reviews.
+2. **People are busy.** Requests must be few and cheap to answer.
+3. **Ask in context.** Ask a person to decide where they already have the subject in mind, "in place or temporarily near".
+
+The turn from surveying interfaces to a procedure came from an observation about my own setup: "agents rarely ever request extra access… we rely on people adding a certain dataset in". So the procedure lists every way one might draw on a person's work and asks, of each finished task, whether it would have gone better with that.
+
+## What is here
+
+- [find-missing-access.md](find-missing-access.md): the procedure, as revised after the trial.
+- [survey.md](survey.md) and [existing-interfaces.json](existing-interfaces.json): the 40 products and 15 write-ups, grouped by the design question each answers.

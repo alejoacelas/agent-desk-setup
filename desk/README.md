@@ -1,33 +1,42 @@
-# What did we agree with Sam?
+# Desk: the knowledge base
 
-Try asking an agent that question in this folder. [The call](comms/2026-11/2026-11-03-sam-storage.md) says Sam wanted a comparison by Friday. [The agent's draft](generated/2026-11/2026-11-04-sam-storage-comparison.md) suggests sending a Google Doc. Nothing here establishes that anyone sent it, or that Sam chose that format.
+A private Git repository of Markdown files: my conversations (email, one Slack workspace, call transcripts), my Google Docs, what I've sent people, the pages I read and my calendar, plus work agents did for me. It holds about 2,700 files. A set of scheduled jobs on a server keeps it current.
 
-That distinction is the reason I keep a desk. I want one place to look for an answer without treating every file as equally good evidence.
 
-## How an item gets here
+## Decisions
 
-[Clerk](../clerk/) copies conversations and documents to Markdown, with a source link when available. I can search text across services, follow one person through several projects and recover an earlier state with Git. Colleagues can keep writing in Drive. The copy is useful for reading and replaying a task. For the current text or permissions I go back to the original.
+1. **Folders record who started a file, and nothing else.** Five folders: conversations, what someone received, my notes, work I asked for, work an agent started on its own. Who started something never changes, so files never move and links never break. Topic and people live in labels at the top of each file. The cost: you can't browse by project or person; you have to search.
+2. **Labels sit in the file, and there is no index.** Each file names its people, up to two purposes and a one-line gist. The list of purposes is built from one sentence in each working folder's instructions saying what that folder is for, so a purpose is defined where the work happens. A small command lists files by exact label; everything else is plain text search. The cost: no ranking, and no search by meaning.
+3. **Copies are written by jobs only, and the original stays the original.** A job copies each source every 15 minutes and stamps when the copy last matched it. Nobody edits a copy. This is what makes dated snapshots possible, and it removes merge conflicts. The cost: agents can't change a Google Doc through its copy.
+4. **Facts come from three places only:** conversations, frozen copies of what I sent, and notes I wrote. Never from anything an agent drafted. Without this, an agent finds an earlier agent's guess and cites it as what I decided.
+5. **State is checked, never read from prose.** Whether something was sent, set up or working is looked up where it lives each time. A file that claims it must link the evidence, carry a check a job can run, or give the date of the claim.
+6. **Documents are weighed by how close I am to them:** what I wrote, then what people told me, then documents shared with me without a message, then documents I merely opened. The last kind stays out of broad context-gathering.
 
-The current system stores the search cues **in the file**. Here's a fictional example from this folder.
+## Limits
 
-```yaml
-people: [sam-example]
-projects: [storage]
-gist: A call asking for a comparison of cloud storage options for a small team.
-```
+- No access levels. Whoever can read the repository reads all of it, including other people's words. This part does not transfer to a team.
+- Signal, WhatsApp and Telegram aren't copied in, so snapshots of the past lack them.
+- Everything an agent reads goes to the model provider, on an ordinary subscription.
 
-A model gets a list of project purposes and proposes up to two tags for what the item is mainly about. It can return none. A short description says what the item is for. That makes scanning cheap. It also means a secondary topic may never get a tag. I search the body too. Try `git grep -in sam-example` and then `git grep -in Friday` in this directory.
+## How it was made
 
-## Which files should count as evidence?
+It began on 6 July 2026 as a call archive. I asked an agent to adapt Peter Hartree's Granola skill, run it on my last 20 calls and "organize those in folders by first name". It stayed a call archive for almost four months, with one detour: in August I published a wiki built from the calls, and dropped it in October.
 
-- For what someone said, follow a summary back to a conversation or transcript.
-- For what I wrote, prefer my messages and notes. A document I opened is background reading. It doesn't tell you I agree with it.
-- For what went out, look for a frozen copy and a link to the send. A requested draft tells you I wanted work started. A suggestion an agent made on its own tells you even less about my intentions.
+On 24 October I added a job that sorted my email and made a daily review page. A week later the two merged. On 31 October the repository was reorganised about ten times in a day (one folder was deleted, recreated 22 minutes later, and deleted again) before I asked for the split that stuck: work "generated by agents and not reviewed by me, triggered directly by my instruction… and shared with others externally", so that agents "know how much to rely on each". That evening the server jobs went live, and one sweep filed 226 pieces of past delivered work.
 
-Filing by who initiated a piece of work keeps that history intact when its status changes. It costs an extra lookup to find out whether a draft became a delivery.
+The rules above arrived one at a time, each after something went wrong or felt wrong:
 
-## Where this stops working
+- **5 November:** my own notes got a folder ("often I use them to think through something"), and the facts rule was written.
+- **17 November:** the morning list moved from a Slack message to a page, which became the only way in.
+- **2 December:** closeness. Documents I had only opened were crowding out my own writing: "we should have a hierarchy of how closely tied I am to this external document."
+- **3 December:** checked versus written down: "something that has been checked versus something that has been documented and which might change externally."
+- **6 December:** purposes as labels. Two batches of labels were thrown away the same day, and labelling moved to a stronger model.
 
-A single copy is convenient because the same person may read everything in it. Revoking a Drive permission doesn't erase a file from Git history. Even a tag can disclose that a project exists. For a team, decide who may see each copy, its history and anything inferred from it **before** bringing sources together. See [access decisions](../access/) and [the separate-account pilot](https://github.com/alejoacelas/team-agent-server).
+The July version took an afternoon. The design sessions since add up to roughly 30 hours over six months, counting session length, so my attention was less than that. Agents wrote nearly all the code, about 12,000 lines for the pipeline. Of the 2,165 commits in the knowledge base, 77% were made by scheduled jobs with nobody watching.
 
-The files here are fictional. The [original filing rules](AGENTS.md) and Clerk source are a November snapshot. The description above and the [tagging example](tagging.py) cover the later December changes.
+## What is here
+
+- [AGENTS.md](AGENTS.md): the rules agents follow, as they stand in December 2026.
+- [desk-search](desk-search): lists files by exact person or purpose label.
+- [tagging.py](tagging.py): an earlier labelling script.
+- The dated folders hold invented example files. The pipeline that fills the real ones is in [../clerk](../clerk).

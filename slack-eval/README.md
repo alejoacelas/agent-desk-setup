@@ -1,27 +1,47 @@
-# Can an agent predict what I’ll post?
+# Predicting my Slack posts
 
-[Read the results](https://alejoacelas.github.io/agent-desk-setup/slack-eval/)
+A test of one idea: take the knowledge base as it was just before I wrote something, have a model write it, and compare with what I wrote.
 
-I wanted to know whether a draft based on my work history would be worth editing. I already had a test set. For each link I’d shared on Slack, Git could show an agent roughly what I knew before I shared it. The post I actually sent could stay out of sight until grading.
 
-I picked 12 posts across two channels. Each of three models wrote two drafts per post. GPT Astra came closest to my usual length and scored highest among the models for voice. It still missed more than half my points on average. I use this approach to put suggestions on my morning docket. I decide what I want to say and whether to send anything.
+## Decisions
 
-## Three choices that shaped the result
+1. **The snapshot is the last commit before the post.** A script then searches the history for six-word phrases from the real post and steps back past any commit that already holds them, in case a draft was saved early. In this run no case needed it.
+2. **The model is told what I'm about to share.** It gets the link and the channel. That isolates how I write about a thing. It leaves untested the harder question of which things I'd choose to share.
+3. **The model works inside the snapshot with read-only tools.** Live accounts are out of reach, because they show the present. Each model got its own home folder so it couldn't read my real settings, and a script scanned every log for reads outside the snapshot. Public web search stayed on.
+4. **Voice and content are scored separately.** For voice, judges see twelve of my earlier posts and then the candidates, with my real post hidden among them. For content, they see the real post and mark which of its points each draft carries and how many it adds.
 
-**Tell the agent which link I shared.** That makes it possible to compare several drafts of the same post. It leaves a different problem untested. Given everything I read yesterday, which things would I want to share at all?
+## Results
 
-**Give it a snapshot of my files.** Earlier messages show how I usually write. Notes and calls can explain why a link matters to me. Each agent chose what to read. I didn’t run a comparison using only earlier messages, so this experiment can’t tell me how much the rest of the archive helped.
+Twelve posts, three models, two drafts each.
 
-**Score voice separately from content.** Three model judges saw up to 12 earlier posts and graded a shuffled group of seven candidates, including my own, without author labels. In a second pass they saw my post and checked which points each draft kept or added. Opus had first extracted the list of core points. A draft can sound like me while making claims I never chose to make. An extra point can be true and still be unwelcome.
+| | Voice (1–5) | My points carried | Points added | Length vs mine |
+|---|---|---|---|---|
+| My real posts | 4.56 | | | 1.0 |
+| GPT Astra | 3.85 | 42% | 3.0 | 1.1 |
+| Claude Opus | 3.32 | 50% | 6.7 | 2.4 |
+| Gemini Neon | 2.49 | 54% | 6.6 | 2.5 |
 
-## Run a similar test
+The best model sounds close to me and writes at my length. It carries under half of what I actually said. The models that carried more did it by writing two and a half times as much.
 
-1. Pick historical posts and keep the originals in a separate grading folder. Record the channel, time and links for each case. Only use records you have permission to process.
-2. Find the last commit before each post with `git rev-list -1 --before="<timestamp>" HEAD`. Inspect the history for earlier drafts. I used `git log -S` with phrases from the original, then checked the exported files for those phrases too. Step back further if you find a copy. Export with `git archive` so the agent can’t read later history through the checkout.
-3. Give each writer the [drafting prompt](prompts.md) and its own isolated copy. Keep live accounts and grading files out of reach. For a stricter test, archive the linked material at the time and disable network access. In this run, public web search was allowed and some linked material was fetched after the fact. The phrase check could miss paraphrases.
-4. Use the two [grading passes](prompts.md#grading) and average each draft’s scores across judges. Here the same three model families wrote and judged drafts, so the scores reflect model preferences. A human author’s edits would be a useful second measure.
-5. Run `python3 aggregate.py /path/to/private-scores.json` to calculate the [published measures](scores.json) using only Python’s standard library. It prints group means and counts. The public page reports the December 2026 run.
+## Limits
 
-The script expects a JSON object keyed by `case/real`, `case/astra-1`, `case/astra-2`, `case/opus-1`, `case/opus-2`, `case/neon-1` and `case/neon-2` for each case. Each value contains `voice` and `concise` (1–5), and `len` (word count divided by the original’s word count). Drafts also have `cover` (fraction of the original’s points retained) and `added` (number of additional points). Each post has equal weight even if one had many more points than another.
+- Twelve posts by one person, of one kind.
+- The judges are the same three models that wrote the drafts.
+- Messages on Signal and WhatsApp aren't in the snapshot.
+- The linked pages were fetched some days after the fact.
 
-The public files omit the posts, drafts, source links, conversations and run logs. The aggregate scores let readers check the comparisons without exposing anyone’s messages.
+## How it was made
+
+It started with a failure. On 6 December I asked three models to predict how I'd post a call write-up. I posted my own the next morning, and all nine predictions were wrong in one way: takeaway lists about four times my length. Seven minutes later I asked for the real test, with a snapshot and three measures: sounds like me, core points, concision.
+
+From that request to graded results took 33 minutes; with the side-by-side page, 43. My reaction to the page was "I'm surprised of how similar it sounds to me". The table is the fuller picture.
+
+Two details. The best model used about 4 lookups per draft, against 16 and 33 for the others, and more reading made the others write longer. And in one draft it reworded a line from a document I had sent someone weeks earlier.
+
+The same afternoon it became something I use: a job now puts up to two suggested posts on my morning page, and I decide whether to say anything.
+
+## What is here
+
+- [The results page](https://alejoacelas.github.io/agent-desk-setup/slack-eval/).
+- [prompts.md](prompts.md): the drafting prompt and both grading prompts.
+- [scores.json](scores.json) and [aggregate.py](aggregate.py): the scores per draft and the script that averages them. The posts, drafts and logs are left out because they quote other people.

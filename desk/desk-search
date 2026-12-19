@@ -1,0 +1,59 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["PyYAML>=6,<7"]
+# ///
+import argparse
+from pathlib import Path
+
+import yaml
+
+
+def frontmatter(path):
+    with path.open(encoding="utf-8") as source:
+        if source.readline().rstrip("\r\n") != "---":
+            return {}
+        lines = []
+        for line in source:
+            if line.rstrip("\r\n") == "---":
+                data = yaml.safe_load("".join(lines))
+                if data is None:
+                    return {}
+                if not isinstance(data, dict):
+                    raise ValueError("expected a YAML mapping")
+                return data
+            lines.append(line)
+    raise ValueError("missing closing frontmatter delimiter")
+
+
+def has_tags(data, field, wanted):
+    tags = data.get(field, [])
+    if not isinstance(tags, list):
+        raise ValueError(f"expected a list for {field}")
+    return all(tag in tags for tag in wanted)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="List desk item paths matching every supplied tag.")
+    parser.add_argument("--person", action="append", default=[], metavar="SLUG")
+    parser.add_argument("--project", action="append", default=[], metavar="TAG")
+    args = parser.parse_args()
+    if not (args.person or args.project):
+        parser.error("supply --person or --project")
+
+    root = Path(__file__).resolve().parent
+    for section in ("comms", "generated", "notes", "requested", "sent"):
+        directory = root / section
+        files = directory.glob("*/*.md")
+        folders = directory.glob("*/*/README.md")
+        for path in sorted([*files, *folders]):
+            try:
+                data = frontmatter(path)
+                if has_tags(data, "people", args.person) and has_tags(data, "projects", args.project):
+                    print(path.relative_to(root))
+            except (OSError, ValueError, yaml.YAMLError) as error:
+                parser.exit(1, f"{path}: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
