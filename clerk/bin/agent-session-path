@@ -1,0 +1,18 @@
+#!/bin/bash
+# SessionStart hook for agent's Claude Code runs (~/.claude/settings.json on the server).
+# Puts the broker wrappers in ~/.local/bin (gog, gh, claude, mac-run, msgs, ...) first on
+# PATH for every Bash tool command, and warns the run when they still don't resolve there.
+# Friction 2026-12-04 agent-shell-path: unit and ~/.bashrc PATH didn't reach the Bash tool.
+BIN="$HOME/.local/bin"
+if [ -n "$CLAUDE_ENV_FILE" ]; then
+  echo "export PATH=\"$BIN:\$PATH\"" >> "$CLAUDE_ENV_FILE"
+fi
+export PATH="$BIN:$PATH"
+bad=""
+for t in gog gh; do
+  [ "$(command -v "$t")" = "$BIN/$t" ] || bad="$bad $t=$(command -v "$t" || echo missing)"
+done
+if [ -n "$bad" ]; then
+  echo "WARNING (agent-session-path): broker wrappers not on PATH:$bad. Call them as $BIN/<name> and log a sighting under friction agent-shell-path in ~/work/clerk/frictions.md."
+fi
+exit 0

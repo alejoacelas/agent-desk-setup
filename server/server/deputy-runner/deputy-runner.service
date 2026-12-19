@@ -1,0 +1,10 @@
+[Unit]
+Description=Deputy runner: starts deputy runs Alejo confirms from the docket
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/lib/deputy-runner/runner.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

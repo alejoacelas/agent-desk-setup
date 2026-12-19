@@ -37,4 +37,12 @@ Approval by Telegram buttons was designed and replaced the same evening by draft
 
 ## What is here
 
-[broker.py](broker.py) (command checks, file staging, the web proxy), [client.py](client.py) (what the agent runs) and [send_gate.py](send_gate.py) (the check inside the agent tool). They are extracts from one Linux server and depend on its users, permissions and password manager. Don't run the proxy with real credentials on the strength of this copy.
+The code and the server it runs on are in [../server](../server):
+
+- [docs/setup.md](../server/docs/setup.md): how the server is built, its users, folders, permissions and services.
+- [server/agent-broker](../server/server/agent-broker): the broker, its client, routes and tests.
+- [server/send-gate](../server/server/send-gate): the check inside the agent tool, its settings and tests.
+- [server/deputy-runner](../server/server/deputy-runner): the confirm page that starts a run allowed to send.
+- [server/agent-claude.md](../server/server/agent-claude.md) and [deputy-claude.md](../server/server/deputy-claude.md): the standing instructions each user's agents get.
+
+Names, addresses and IDs are replaced. It depends on one Linux server's users and a password manager, so read it as a worked example.

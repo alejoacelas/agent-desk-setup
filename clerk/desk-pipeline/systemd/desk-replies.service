@@ -1,5 +1,5 @@
 [Unit]
-Description=Apply Alejo's replies in docket threads
+Description=Apply Alejo's actions on the docket page
 
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
@@ -7,3 +7,5 @@ Type=oneshot
 WorkingDirectory=%h/work/clerk/desk-pipeline
 ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/replies.py
 TimeoutStartSec=2h
+# The same limit in seconds, so Claude runs stop in time for the job's error path (lib.run_claude).
+Environment=DESK_TIME_LIMIT=7200

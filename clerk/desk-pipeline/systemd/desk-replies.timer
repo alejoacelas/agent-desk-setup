@@ -1,5 +1,5 @@
 [Unit]
-Description=Check docket threads for Alejo's replies every 2 minutes
+Description=Apply the docket page's queued actions every 2 minutes
 
 [Timer]
 OnCalendar=*:00/2

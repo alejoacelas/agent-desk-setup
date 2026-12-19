@@ -3,6 +3,6 @@
   "private": true,
   "description": "Read-only WhatsApp archive for the agents (Baileys linked device)",
   "dependencies": {
-    "baileys": "6.7.24"
+    "baileys": "^7.0.1"
   }
 }

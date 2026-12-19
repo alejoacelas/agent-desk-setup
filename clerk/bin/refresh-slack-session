@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Refresh an expired Slack session item on the Mac and on the server.
+#   bin/refresh-slack-session ai-uplift [--dry-run]
+# Has slk reread the tokens from the signed-in agent Chrome (`slk auth refresh`), checks the
+# workspace's session against Slack, then writes it into the 1Password item the server's broker
+# reads ('Slack session item <workspace>', vault server-agents). The broker picks the new
+# values up within 5 minutes. --dry-run does everything except the write.
+# If Slack signed that Chrome out too, run `slk auth login` first.
+set -euo pipefail
+ws=${1:?usage: refresh-slack-session ai-uplift [--dry-run]}
+dry=${2:-}
+account=my.1password.com
+item="Slack session item $ws"
+
+slk auth refresh >/dev/null
+slk -w "$ws" auth test >/dev/null   # exits non-zero with Slack's error when the session is rejected
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+chmod 700 "$tmp"
+op --account "$account" item get "$item" --vault server-agents --format json >"$tmp/item.json"
+python3 - "$HOME/.config/slk/session.json" "$ws" "$tmp/item.json" <<'PY'
+import json, sys
+session, ws, path = sys.argv[1:]
+s = json.load(open(session))
+team = next((t for t in s["teams"].values() if t["domain"] == ws), None)
+if not team:
+    sys.exit(f"slk has no workspace '{ws}'; `slk auth workspaces` lists them")
+item = json.load(open(path))
+values = {"xoxc": team["token"], "xoxd": team["cookies"]["d"], "user_agent": s["user_agent"]}
+seen = set()
+for f in item["fields"]:
+    if f.get("label") in values:
+        f["value"] = values[f["label"]]
+        seen.add(f["label"])
+missing = set(values) - seen
+if missing:
+    sys.exit(f"1Password item has no field(s) {sorted(missing)}; nothing written")
+json.dump(item, open(path, "w"))
+PY
+if [ "$dry" = --dry-run ]; then
+  echo "Dry run: session for '$ws' is valid and '$item' has the fields; nothing written."
+  exit 0
+fi
+op --account "$account" item edit "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["id"])' "$tmp/item.json")" \
+  --vault server-agents --template "$tmp/item.json" >/dev/null
+echo "Updated '$item' in server-agents. The server picks it up within 5 minutes."

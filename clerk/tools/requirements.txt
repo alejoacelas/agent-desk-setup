@@ -1,0 +1,7 @@
+pypdf
+python-docx
+openpyxl
+python-pptx
+puremagic
+reportlab
+playwright

@@ -15,10 +15,11 @@ A sanitized copy of the system I use to let AI agents work across my conversatio
 
 ## Also here
 
-- [clerk](clerk/): the scheduled jobs that fill Desk and write the morning list of decisions, from a November 2026 export.
+- [clerk](clerk/): the scheduled jobs that fill Desk and write the morning list of decisions, with their tests, docs and the log of problems the runs raised, as of 19 December 2026.
+- [server](server/): how the server is built, and the broker, send gate and confirm page in full.
 - [docket](docket/): that morning list, with [a sample page](https://alejoacelas.github.io/agent-desk-setup/docket/) of invented entries.
 - [chat-sharing](chat-sharing/): a prototype review page for choosing which AI chats to share.
 - [canon](canon/): a library of recommended works with [a sample page](https://alejoacelas.github.io/agent-desk-setup/canon/).
 - [telegram-bots](telegram-bots/) and [skills](skills/): smaller pieces from the same export.
 
-Examples use invented records. Names, accounts and server addresses are replaced.
+Examples use invented records. Other people's names, organisations, addresses and IDs are replaced with placeholders such as `[name]` and `<id>`, so some examples and a few tests read oddly.

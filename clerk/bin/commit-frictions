@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Commit and push the frictions log if a run changed it: commit-frictions "<which run>"
+# Called after every job that may write the log (docket replies, errands, review-page runs).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+git diff --quiet -- frictions.md && exit 0
+exec 9>"$HOME/.local/share/desk-pipeline/.lock-clerk-git"; flock -w 300 9
+git diff --quiet -- frictions.md && exit 0
+git commit -q -m "Frictions log: ${1:-a run} added or updated entries" -- frictions.md
+for _ in 1 2 3; do
+  git pull --rebase --autostash -q && git push -q && exit 0
+  git rebase --abort 2>/dev/null || true
+  sleep 5
+done
+echo "commit-frictions: push failed after 3 attempts" >&2; exit 1

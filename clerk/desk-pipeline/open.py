@@ -4,10 +4,19 @@
 GET  /o?p=PATH          the file, rendered in Umi's style (Markdown) or as source (other text); a folder lists
                         its entries. The clone is fast-forwarded first when it is behind and clean.
 GET  /o?p=PATH&raw=1    the file's bytes, for images the page shows.
+GET  /o?p=PATH&run=1    an item's HTML page (review or practice page) run as a page, under a nonce CSP. Only
+                        `.html` files inside an item folder under systems/desk/generated/ or systems/desk/requested/.
 GET  /o?asset=NAME      the page's fonts (Umi's Roboto), from o-assets/.
 POST /o?p=PATH          {text, base}: saves the file if its sha256 is still `base` (else 409), commits only that
                         file and pushes. Only Alejo's tailnet login (the Tailscale-User-Login header that
                         Tailscale Serve adds) may save.
+POST /o?p=PATH&answers=1  any JSON value: a running page (PATH) saves its explicit answers (grades, picks,
+                        comments) to answers.json beside it, commits only that file and pushes, and only when they
+                        changed. Implicit fields (lib.IMPLICIT_FIELDS) are moved to the page-events log instead.
+                        Same login rule.
+POST /o?p=PATH&events=1   a JSON object or array of objects: implicit signals (dwell, scroll, views, opens),
+                        appended one per line with `ts` and `page` to
+                        ~/.local/share/desk-pipeline/page-events/<item>.jsonl. Never touches git. Same login rule.
 
 Serves on 127.0.0.1:8772; Tailscale Serve maps https://agent-server.../o to it.
 """
@@ -22,21 +31,27 @@ import re
 import secrets
 import subprocess
 import sys
+import threading
 import urllib.parse
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import yaml
 from markdown_it import MarkdownIt
 
-from lib import BEST, lock
+from lib import BEST, EDITOR_LOGIN, PAGE_EVENTS, UTC, lock, split_implicit
 
-EDITOR_LOGIN = "you@gmail.com"
 MAX_TEXT = 2 * 1024 * 1024
+MAX_ANSWERS = 1024 * 1024
+MAX_EVENTS = 256 * 1024
+EVENTS_LOCK = threading.Lock()
+PAGE_ROOTS = ("systems/desk/generated/", "systems/desk/requested/")
 GIT_ENV = {**os.environ, "GIT_COMMITTER_NAME": "Desk /o page (agent server)", "GIT_TERMINAL_PROMPT": "0"}
 MD = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
-BEST_PREFIXES = ("/Users/you/best/", "/home/agent/best/", "~/best/")
+BEST_PREFIXES = ("/Users/alejo/best/", "/home/agent/best/", "~/best/")
+OLD_PREFIXES = (("desk", "systems/desk"), ("areas/dotfiles", "systems/dotfiles"))
 
 
 # ---------- paths and git ----------
@@ -126,22 +141,89 @@ def save(full, repo, rel, text, base):
         tmp.write_bytes(data)
         os.chmod(tmp, full.stat().st_mode & 0o777)
         tmp.replace(full)
-        inner = full.relative_to(repo).as_posix()
-        git(repo, "add", "--", inner)
-        git(repo, "commit", "-q", "-m", f"Edit {rel} from /o", "--", inner)
-        error = None
-        for _ in range(2):
-            try:
-                git(repo, "pull", "--rebase", "--autostash", "-q", timeout=60)
-                git(repo, "push", "-q", timeout=60)
-                error = None
-                break
-            except (RuntimeError, subprocess.TimeoutExpired) as e:
-                error = str(e)
-                subprocess.run(["git", "-C", str(repo), "rebase", "--abort"], capture_output=True)
-        commit = git(repo, "rev-parse", "--short", "HEAD").strip()
-        return 200, {"hash": digest(full.read_bytes()), "committed": True, "commit": commit,
-                     "pushed": error is None, "error": error, "notice": notice}
+        return 200, {"hash": digest(full.read_bytes()), **commit_push(full, repo, f"Edit {rel} from /o"),
+                     "notice": notice}
+
+
+def commit_push(full, repo, message):
+    """Commit only `full` and push. Call with the git lock held. Returns the result fields for the page."""
+    inner = full.relative_to(repo).as_posix()
+    git(repo, "add", "--", inner)
+    git(repo, "commit", "-q", "-m", message, "--", inner)
+    error = None
+    for _ in range(2):
+        try:
+            git(repo, "pull", "--rebase", "--autostash", "-q", timeout=60)
+            git(repo, "push", "-q", timeout=60)
+            error = None
+            break
+        except (RuntimeError, subprocess.TimeoutExpired) as e:
+            error = str(e)
+            subprocess.run(["git", "-C", str(repo), "rebase", "--abort"], capture_output=True)
+    commit = git(repo, "rev-parse", "--short", "HEAD").strip()
+    return {"committed": True, "commit": commit, "pushed": error is None, "error": error}
+
+
+def runnable(rel):
+    """Whether /o runs this file as a page: an .html file inside an item folder under systems/desk/generated/ or
+    systems/desk/requested/ (systems/desk/<generated|requested>/YYYY-MM/<item>/...), so its answers.json belongs to one item."""
+    return rel.endswith(".html") and rel.startswith(PAGE_ROOTS) and rel.count("/") >= 5
+
+
+SCRIPT_TAG = re.compile(r"<script\b(?![^>]*\bsrc\s*=)([^>]*)>", re.I)
+NONCE_ATTR = re.compile(r"\s+nonce\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.I)
+
+
+def run_page(text, nonce):
+    """The page with the response's nonce on each of its inline <script> tags. External scripts (src=) get no
+    nonce, so the CSP blocks them; so do inline event handlers (onclick=...): pages use addEventListener."""
+    def tag(m):
+        attrs = NONCE_ATTR.sub("", m.group(1))
+        return f'<script nonce="{nonce}"{attrs}>'
+    return SCRIPT_TAG.sub(tag, text)
+
+
+def item_slug(rel):
+    """The item folder's name for a runnable page (systems/desk/<generated|requested>/YYYY-MM/<item>/...)."""
+    return rel.split("/")[4]
+
+
+def append_events(rel, events):
+    """Append each event (a dict) as one JSON line, with the server's `ts` and the page's path, to the item's
+    page-events log. Outside git: no lock on the clone, no commit. Returns how many were written."""
+    ts = datetime.now(UTC).isoformat(timespec="milliseconds")
+    lines = "".join(json.dumps({**e, "ts": ts, "page": rel}, ensure_ascii=False) + "\n" for e in events)
+    with EVENTS_LOCK:
+        PAGE_EVENTS.mkdir(parents=True, exist_ok=True)
+        with open(PAGE_EVENTS / f"{item_slug(rel)}.jsonl", "a", encoding="utf-8") as f:
+            f.write(lines)
+    return len(events)
+
+
+def save_answers(page_full, repo, rel, value):
+    """Write the explicit part of `value` as answers.json beside the page, commit only that file and push, if it
+    changed; its implicit fields go to the page-events log. Returns (status, body)."""
+    answers = page_full.with_name("answers.json")
+    value, implicit = split_implicit(value)
+    if implicit:
+        append_events(rel, [{"type": "answers-implicit", "signals": implicit}])
+    data = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    if answers.is_file() and answers.read_bytes() == data:
+        # Nothing he decided changed (only time on page, say): no pull, no commit.
+        return 200, {"hash": digest(data), "committed": False, "pushed": True, "notice": "No changes to save."}
+    with lock("git", wait=60):
+        notice = None
+        try:
+            notice = fast_forward(repo)
+        except (RuntimeError, subprocess.TimeoutExpired, ValueError) as e:
+            notice = f"Couldn't check GitHub for a newer version first ({e})."
+        if answers.is_file() and answers.read_bytes() == data:
+            return 200, {"hash": digest(data), "committed": False, "pushed": True, "notice": "No changes to save."}
+        tmp = answers.with_name(".answers.json.o-save")
+        tmp.write_bytes(data)
+        tmp.replace(answers)
+        out = commit_push(answers, repo, f"Save answers from {rel} on /o")
+        return 200, {"hash": digest(data), **out, "notice": notice}
 
 
 # ---------- rendering ----------
@@ -335,7 +417,7 @@ def as_text(data):
 # ---------- page ----------
 
 # The page looks like a Umi Markdown pane (Alejo, 2026-11-07: "mimic to the greatest extent possible the umi
-# design"). Its values are copied from Umi (github.com/you/umi), and Umi's
+# design"). Its values are copied from Umi (github.com/alejoacelas/umi), and Umi's
 # app/macos/Sources/Features/Umi/UmiMarkdownStyle.swift points back here; change both together:
 # - the bar: UmiPaneHeader.swift (30 pt row, "folder / name", the Preview / Source switch) with UmiTheme.swift's
 #   ink (text at 92/60/42% on dark, 86/64/50% on light; the switch's selected fill 8.5% / 7%);
@@ -631,7 +713,7 @@ CHECK = ('<svg viewBox="0 0 12 12"><path d="M2 6.5 4.8 9.2 10 3" fill="none" str
          'stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
-def page(rel, icon, body, github, notice, doc, nonce):
+def page(rel, icon, body, github, notice, doc, nonce, run=None):
     has_preview = doc is not None and doc["hasPreview"]
     start = "source" if doc is not None and not has_preview else "preview"
     tools = ""
@@ -640,6 +722,8 @@ def page(rel, icon, body, github, notice, doc, nonce):
         if has_preview:
             tools += ('<span class="seg"><button id="m-preview" aria-pressed="true">Preview</button>'
                       '<button id="m-source" aria-pressed="false">Source</button></span>')
+    if run:
+        tools += f'<a class="btn" href="{html.escape(run)}" title="Open as a page">Open page</a>'
     if github:
         tools += (f'<a class="btn" href="{html.escape(github)}" rel="noreferrer" title="Open on GitHub" '
                   f'aria-label="GitHub">{GITHUB_ICON}</a>')
@@ -687,6 +771,11 @@ class Handler(BaseHTTPRequestHandler):
     def target(self):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         p = (q.get("p") or [""])[0].rstrip("/")
+        # Compatibility: links sent before the November 2026 move name desk/... and areas/dotfiles/...; keep them opening.
+        for old, new in OLD_PREFIXES:
+            if p == old or p.startswith(old + "/"):
+                p = new + p[len(old):]
+                break
         return p, locate(p), q
 
     def do_GET(self):
@@ -711,6 +800,18 @@ class Handler(BaseHTTPRequestHandler):
         if not full.exists():
             return self.send(404, "No such file on the server or on GitHub.\n", "text/plain; charset=utf-8")
         rel = full.relative_to(BEST.resolve()).as_posix()
+        if q.get("run"):
+            # An item's review or practice page, run as a page. Its inline scripts carry this response's nonce;
+            # it may fetch only from this server (its answers, other /o files) and save answers through POST.
+            text = as_text(full.read_bytes()) if full.is_file() else None
+            if not runnable(rel) or text is None:
+                return self.send(404, "Only .html files inside an item folder under systems/desk/generated/ or "
+                                      "systems/desk/requested/ run as pages.\n", "text/plain; charset=utf-8")
+            nonce = secrets.token_urlsafe(16)
+            csp = (f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; "
+                   "img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; "
+                   "frame-ancestors 'none'")
+            return self.send(200, run_page(text, nonce), "text/html; charset=utf-8", csp=csp)
         rel_dir = posixpath.dirname(rel)
         doc = None
         if full.is_dir():
@@ -732,7 +833,8 @@ class Handler(BaseHTTPRequestHandler):
         nonce = secrets.token_urlsafe(16)
         csp = (f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; "
                "font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
-        self.send(200, page(rel, icon_for(full), body, github_url(full, repo), notice, doc, nonce),
+        run = f"/o?p={urllib.parse.quote(rel, safe='/')}&run=1" if doc is not None and runnable(rel) else None
+        self.send(200, page(rel, icon_for(full), body, github_url(full, repo), notice, doc, nonce, run),
                   "text/html; charset=utf-8", csp=csp)
 
     def do_POST(self):
@@ -745,10 +847,47 @@ class Handler(BaseHTTPRequestHandler):
             return fail(403, "Cross-site request refused.")
         if not self.headers.get("Content-Type", "").startswith("application/json"):
             return fail(415, "Expected JSON.")
-        p, found, _ = self.target()
+        p, found, q = self.target()
         if found is None or not found[0].is_file():
             return fail(404, "Not a file in a clone under ~/best on the agent server.")
         full, repo = found
+        if q.get("events"):
+            rel = full.relative_to(BEST.resolve()).as_posix()
+            if not runnable(rel):
+                return fail(404, "Only pages inside an item folder under systems/desk/generated/ or systems/desk/requested/ log events.")
+            length = int(self.headers.get("Content-Length", 0))
+            if length > MAX_EVENTS:
+                return fail(413, "Events are limited to 256 KB per post.")
+            try:
+                value = json.loads(self.rfile.read(length))
+            except (ValueError, UnicodeDecodeError):
+                return fail(400, "Expected a JSON body.")
+            events = value if isinstance(value, list) else [value]
+            if not events or not all(isinstance(e, dict) for e in events):
+                return fail(400, "Expected a JSON object or an array of objects.")
+            try:
+                n = append_events(rel, events)
+            except OSError as e:
+                return fail(500, f"Logging failed: {e}")
+            return self.send(200, json.dumps({"logged": n, "committed": False}), "application/json")
+        if q.get("answers"):
+            rel = full.relative_to(BEST.resolve()).as_posix()
+            if not runnable(rel):
+                return fail(404, "Only pages inside an item folder under systems/desk/generated/ or systems/desk/requested/ save answers.")
+            length = int(self.headers.get("Content-Length", 0))
+            if length > MAX_ANSWERS:
+                return fail(413, "Answers are limited to 1 MB.")
+            try:
+                value = json.loads(self.rfile.read(length))
+            except (ValueError, UnicodeDecodeError):
+                return fail(400, "Expected a JSON body.")
+            try:
+                status, out = save_answers(full, repo, rel, value)
+            except TimeoutError:
+                return fail(503, "Another job is using the repository; try again in a minute.")
+            except (RuntimeError, subprocess.TimeoutExpired, OSError) as e:
+                return fail(500, f"Save failed: {e}")
+            return self.send(status, json.dumps(out), "application/json")
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
             text, base = body["text"], body["base"]

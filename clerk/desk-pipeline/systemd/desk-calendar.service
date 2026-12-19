@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy Alejo's calendar into desk calendar/
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/calendar_sync.py
+TimeoutStartSec=10min

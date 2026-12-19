@@ -1,0 +1,13 @@
+{
+  "name": "Sam Example",
+  "bill_to": [
+    "Sam Example",
+    "name@example.org"
+  ],
+  "prefix": "SE",
+  "currency": "GBP",
+  "rate": 100,
+  "due_days": 14,
+  "next": 2,
+  "notes": "1-1 AI uplift sessions, paid personally; invoice after each call (agreed 5 Nov 2026)"
+}

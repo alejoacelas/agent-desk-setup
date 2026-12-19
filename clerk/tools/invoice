@@ -1,0 +1,163 @@
+#!/home/agent/.local/share/tools-venv/bin/python -I
+"""Render a contractor invoice PDF on the server and record its number.
+
+invoice CLIENT --date YYYY-MM-DD --line "DESCRIPTION|QUANTITY|RATE" [--line ...]
+        [--number N] [--due-days D] [--note TEXT] [--out DIR]
+invoice CLIENT --show       the client's profile and the next number, without rendering
+
+Data lives in git beside this script, in tools/invoices/ of the private clerk repository
+(Alejo, 16 Nov: bank details may be committed there). It replaces contractor-invoice-skill's
+.invoice-data/ on the Mac, friction invoice-render-mac-only:
+  contractor.json       name, address lines, email, bank (holder, currency, sort_code,
+                        account_number, bank)
+  clients/CLIENT.json   name, bill_to lines, prefix, currency, rate, due_days, next
+  ledger.jsonl          one line per invoice rendered, appended here
+QUANTITY is hours or days as on the line ("1.5 h"); RATE is a number in the client's
+currency, or omitted for the client's rate. The PDF goes to --out (default
+/srv/agent-share/invoices/) as <number>.pdf, ready for gog to attach. Rendering takes the
+client's `next` number and advances it; --number re-renders an existing one without
+advancing. Each render commits the new number and ledger line and pushes them, so every
+machine shares one series.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+DATA = Path(__file__).resolve().parent / "invoices"
+SYMBOL = {"GBP": "£", "USD": "$", "EUR": "€"}
+
+
+def money(value, currency):
+    return f"{SYMBOL.get(currency, currency + ' ')}{value:,.2f}"
+
+
+def long_date(d):
+    return f"{d.day} {d:%B %Y}"
+
+
+def parse_line(text, client):
+    parts = [p.strip() for p in text.split("|")]
+    if len(parts) not in (2, 3):
+        sys.exit(f"--line wants DESCRIPTION|QUANTITY|RATE, got {text!r}")
+    desc, qty = parts[0], parts[1]
+    rate = Decimal(parts[2]) if len(parts) == 3 and parts[2] else Decimal(str(client["rate"]))
+    number = re.match(r"[\d.]+", qty)
+    if not number:
+        sys.exit(f"quantity must start with a number: {qty!r}")
+    unit = qty[number.end():].strip()
+    total = (Decimal(number.group()) * rate).quantize(Decimal("0.01"), ROUND_HALF_UP)
+    return desc, qty, rate, unit, total
+
+
+def render(path, number, issued, due, contractor, client, lines, note):
+    cur = client["currency"]
+    style = ParagraphStyle("b", fontName="Helvetica", fontSize=9.5, leading=13)
+    bold = ParagraphStyle("h", parent=style, fontName="Helvetica-Bold")
+    small = ParagraphStyle("s", parent=style, fontSize=8, textColor=colors.grey)
+    title = ParagraphStyle("t", parent=style, fontName="Helvetica-Bold", fontSize=18, leading=22)
+    p = lambda text, s=style: Paragraph(text, s)
+    br = "<br/>".join
+
+    head = Table([[p("INVOICE", title), p(f"<b>Invoice number</b> {number}<br/><b>Invoice date</b> "
+                                         f"{long_date(issued)}<br/><b>Due date</b> {long_date(due)}")]],
+                 colWidths=[95 * mm, 75 * mm])
+    parties = Table([[p("FROM", small), p("BILL TO", small)],
+                     [p(br([f"<b>{contractor['name']}</b>", *contractor["address"], contractor["email"]])),
+                      p(br([f"<b>{client['bill_to'][0]}</b>", *client["bill_to"][1:]]))]],
+                    colWidths=[95 * mm, 75 * mm])
+    for t in (head, parties):
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    rows = [[p("DESCRIPTION", small), p("QUANTITY", small), p("RATE", small), p("AMOUNT", small)]]
+    for desc, qty, rate, unit, total in lines:
+        per = f"/{unit.rstrip('s')}" if unit else ""
+        rows.append([p(desc), p(qty), p(money(rate, cur) + per), p(money(total, cur))])
+    grand = sum(l[4] for l in lines)
+    rows.append(["", "", p("Balance due", bold), p(money(grand, cur), bold)])
+    items = Table(rows, colWidths=[85 * mm, 25 * mm, 30 * mm, 30 * mm])
+    items.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.grey),
+                               ("LINEABOVE", (2, -1), (-1, -1), 0.5, colors.black),
+                               ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    bank = contractor["bank"]
+    pay = [f"<b>Account holder</b> {bank['holder']}", f"<b>Currency</b> {bank['currency']}"]
+    pay += [f"<b>{k.replace('_', ' ').capitalize()}</b> {bank[k]}"
+            for k in ("sort_code", "account_number", "iban", "swift") if bank.get(k)]
+    pay.append(f"<b>Bank</b> {bank['bank']}")
+    story = [head, Spacer(1, 10 * mm), parties, Spacer(1, 10 * mm), items, Spacer(1, 6 * mm)]
+    if note:
+        story += [p(note), Spacer(1, 6 * mm)]
+    story += [p("PAYMENT DETAILS", small), p(br(pay)), Spacer(1, 4 * mm),
+              p(f"Payment is due within {(due - issued).days} days. Please quote {number} as the reference.")]
+    SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm,
+                      topMargin=20 * mm, bottomMargin=20 * mm, title=f"Invoice {number}",
+                      author=contractor["name"]).build(story)
+    return grand
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("client")
+    ap.add_argument("--date")
+    ap.add_argument("--line", action="append", default=[])
+    ap.add_argument("--number", type=int)
+    ap.add_argument("--due-days", type=int)
+    ap.add_argument("--note")
+    ap.add_argument("--out", default="/srv/agent-share/invoices")
+    ap.add_argument("--show", action="store_true")
+    a = ap.parse_args()
+
+    client_file = DATA / "clients" / f"{a.client}.json"
+    if not client_file.exists():
+        sys.exit(f"no client profile {client_file}; add one first")
+    client = json.loads(client_file.read_text())
+    contractor = json.loads((DATA / "contractor.json").read_text())
+    if a.show:
+        print(json.dumps(client, indent=2, ensure_ascii=False))
+        return
+    if not a.date or not a.line:
+        sys.exit("--date and at least one --line are needed")
+
+    seq = a.number or client["next"]
+    number = f"{client['prefix']}-{a.date[:4]}-{seq:02d}"
+    issued = datetime.strptime(a.date, "%Y-%m-%d").date()
+    due = issued + timedelta(days=a.due_days or client.get("due_days", 14))
+    lines = [parse_line(l, client) for l in a.line]
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    pdf = out / f"{number}.pdf"
+    total = render(pdf, number, issued, due, contractor, client, lines, a.note)
+
+    if a.number is None:
+        client["next"] = seq + 1
+        client_file.write_text(json.dumps(client, indent=2, ensure_ascii=False) + "\n")
+    with open(DATA / "ledger.jsonl", "a") as f:
+        f.write(json.dumps({"number": number, "client": a.client, "date": a.date,
+                            "total": str(total), "currency": client["currency"], "pdf": str(pdf),
+                            "rendered": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                            "rerender": a.number is not None}) + "\n")
+    print(f"{pdf}\t{number}\t{money(total, client['currency'])}")
+    commit(f"invoice: {number} for {a.client}" + (" (re-rendered)" if a.number is not None else ""))
+
+
+def commit(message):
+    git = ["git", "-C", str(DATA)]
+    if subprocess.run([*git, "add", "--", "."]).returncode or subprocess.run(
+            [*git, "commit", "-q", "-m", message, "--", "."]).returncode:
+        sys.exit(f"rendered, but committing {DATA} failed: commit and push it by hand")
+    if subprocess.run([*git, "pull", "--rebase", "--autostash", "-q"]).returncode or subprocess.run(
+            [*git, "push", "-q"]).returncode:
+        sys.exit("rendered and committed, but the push failed: pull --rebase and push by hand")
+
+
+if __name__ == "__main__":
+    main()

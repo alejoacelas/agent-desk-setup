@@ -20,8 +20,8 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "desk-pipeline"))
 from record import parse_message  # noqa: E402  (the desk recorder's Gmail parsing, quotes removed)
 
-ACCOUNT = "you@gmail.com"
-ALEJO = {"you@gmail.com", "you@work.example"}
+ACCOUNT = "you@example.com"
+ALEJO = {"you@example.com", "you@work.example"}
 SIGNOFF = "Sent by your errands assistant"
 HEADING = "## Alejo's replies in this errand's thread"
 LONDON = ZoneInfo("Europe/London")
@@ -35,26 +35,30 @@ def thread_messages(tid):
     return [parse_message(m) for m in json.loads(out.stdout)["thread"]["messages"]]
 
 
+def append(text, heading, intro, messages):
+    if heading not in text:
+        text += f"\n\n{heading}\n\n{intro}\n"
+    for m in sorted(messages, key=lambda m: m["ts"]):
+        when = datetime.fromtimestamp(m["ts"], LONDON).strftime("%a %-d %b %Y %H:%M")
+        quoted = "\n".join(f"> {line}" if line else ">" for line in m["text"].splitlines())
+        text += f"\n{when} London:\n\n{quoted}\n"
+    return text
+
+
 def update(folder):
     folder = Path(folder)
-    tfile = folder / "thread"
-    if not tfile.exists():
-        return 0
     seen_file = folder / "replies-seen"
     seen = set(seen_file.read_text().split()) if seen_file.exists() else set()
+    tfile = folder / "thread"
     new = [m for m in thread_messages(tfile.read_text().strip())
            if m["id"] not in seen and "SENT" in m["labels"] and m["from"] in ALEJO
-           and SIGNOFF not in m["text"] and m["text"].strip()]
+           and SIGNOFF not in m["text"] and m["text"].strip()] if tfile.exists() else []
     if not new:
         return 0
     task = folder / "task.md"
     text = task.read_text().rstrip("\n")
-    if HEADING not in text:
-        text += f"\n\n{HEADING}\n\nQuoted verbatim by run.sh from emails Alejo sent from his own account. Each one is his instruction to you.\n"
-    for m in sorted(new, key=lambda m: m["ts"]):
-        when = datetime.fromtimestamp(m["ts"], LONDON).strftime("%a %-d %b %Y %H:%M")
-        quoted = "\n".join(f"> {line}" if line else ">" for line in m["text"].splitlines())
-        text += f"\n{when} London:\n\n{quoted}\n"
+    text = append(text, HEADING, "Quoted verbatim by run.sh from emails Alejo sent from his own account. "
+                  "Each one is his instruction to you.", new)
     task.write_text(text + "\n")
     seen_file.write_text("\n".join(sorted(seen | {m["id"] for m in new})) + "\n")
     return len(new)

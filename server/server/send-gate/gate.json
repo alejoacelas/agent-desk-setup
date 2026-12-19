@@ -1,0 +1,5 @@
+{
+  "senders": ["deputy", "root"],
+  "self": ["you@example.com", "you+ai@example.com"],
+  "also": ["person@example.org", "other@example.org"]
+}

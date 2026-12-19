@@ -4,7 +4,7 @@
 // Messages go, one JSON line each, to ~/.local/share/whatsapp-archive/messages-YYYY-MM.jsonl.
 // Nothing here sends: the socket is never asked to send a message, mark read or show presence.
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers } = require('baileys');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, fetchLatestWaWebVersion } = require('baileys');
 const pino = require('pino');
 
 const mode = process.argv[2];
@@ -19,14 +19,18 @@ function append(kind, items) {
   fs.appendFileSync(f, items.map(m => JSON.stringify({ kind, received: new Date().toISOString(), ...m })).join('\n') + '\n');
 }
 
+let retries = 0;
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH);
-  if (mode === 'receive' && !state.creds.registered) {
+  if (mode === 'receive' && !state.creds.me) {  // QR-linked devices keep registered: false
     console.error('whatsapp-receive: not linked; run ~/work/clerk/whatsapp/link');
     process.exit(0);
   }
+  // WhatsApp refuses logins from an outdated web version with reason 405, and Baileys' built-in
+  // version ages within weeks (it did on 1 Dec 2026), so ask web.whatsapp.com for the current one.
+  const { version } = await fetchLatestWaWebVersion({}).catch(() => ({}));
   const sock = makeWASocket({
-    auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false,
+    ...(version ? { version } : {}), auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false,
     browser: Browsers.ubuntu('agent-server (read only)'), syncFullHistory: true,
     markOnlineOnConnect: false,
   });
@@ -45,11 +49,21 @@ async function start() {
     }
     if (connection === 'open') {
       console.log(mode === 'link' ? 'Linked. Receiving the history WhatsApp sends to new devices for 2 minutes...' : 'connected');
+      // Group names: history sync carries only some, so ask for the current subject of every group (a read-only query).
+      sock.groupFetchAllParticipating()
+        .then(gs => append('chat', Object.values(gs).map(g => ({ id: g.id, name: g.subject }))))
+        .catch(e => console.error(`whatsapp: group names not fetched: ${e.message}`));
       setTimeout(() => { sock.end(undefined); process.exit(0); }, mode === 'link' ? 120000 : 60000);
     }
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       if (code === DisconnectReason.loggedOut) { console.error('whatsapp: logged out (unlinked from the phone)'); process.exit(1); }
+      // A refused login (405 outdated version, 403 forbidden, ...) repeats on every retry: say why and stop,
+      // rather than reconnect silently until the timer's timeout kills the run.
+      if (code && code !== DisconnectReason.restartRequired && ++retries > 3) {
+        console.error(`whatsapp: connection refused ${retries} times, last reason ${code} ${JSON.stringify(lastDisconnect?.error?.data || {})}`);
+        process.exit(1);
+      }
       start();  // WhatsApp closes the first connection after linking, and on restartRequired
     }
   });

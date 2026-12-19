@@ -1,0 +1,211 @@
+[
+ {
+  "tag": "audits",
+  "purpose": "Understanding an organisation or team in depth, where the understanding itself is the result.",
+  "paths": [
+   "work/calls/audits"
+  ],
+  "group": "Calls"
+ },
+ {
+  "tag": "coaching",
+  "purpose": "One-to-one help for a person using AI.",
+  "paths": [
+   "work/calls/coaching"
+  ],
+  "group": "Calls"
+ },
+ {
+  "tag": "discovery",
+  "purpose": "First calls with a potential client, usually to understand their needs.",
+  "paths": [
+   "work/calls/discovery"
+  ],
+  "group": "Calls"
+ },
+ {
+  "tag": "some-org-2",
+  "purpose": "Work with [org].",
+  "paths": [
+   "work/clients/archive/some-org-2"
+  ],
+  "group": "Clients"
+ },
+ {
+  "tag": "some-org-3",
+  "purpose": "Work with [org].",
+  "paths": [
+   "work/clients/archive/some-org-3"
+  ],
+  "group": "Clients"
+ },
+ {
+  "tag": "ai-champions",
+  "purpose": "A peer group of the people driving AI adoption inside EA organisations.",
+  "paths": [
+   "work/community/ai-champions"
+  ],
+  "group": "Community"
+ },
+ {
+  "tag": "ai-uplift-people",
+  "purpose": "Sourcing people who could be hired or introduced to do AI uplift work.",
+  "paths": [
+   "work/community/ai-uplift-people"
+  ],
+  "group": "Community"
+ },
+ {
+  "tag": "ai-uplift-slack",
+  "purpose": "The AI Uplift Slack (#too-much-ai), where people share how they use AI.",
+  "paths": [
+   "work/community/ai-uplift-slack"
+  ],
+  "group": "Community"
+ },
+ {
+  "tag": "ea-ai-slack",
+  "purpose": "Getting people across EA to build shared things together with AI.",
+  "paths": [
+   "work/community/ea-ai-slack"
+  ],
+  "group": "Community"
+ },
+ {
+  "tag": "boundaries",
+  "purpose": "Privacy, transparency, security and similar limits on AI use, designed so they make using AI easier instead of blocking it.",
+  "paths": [
+   "work/boundaries"
+  ],
+  "group": "Work"
+ },
+ {
+  "tag": "business",
+  "purpose": "Running AI uplift as a business: what to offer, to whom, and how to fund it.",
+  "paths": [
+   "work/business"
+  ],
+  "group": "Work"
+ },
+ {
+  "tag": "prompts",
+  "purpose": "Making prompts and AI setups work for other people, in the apps they actually use.",
+  "paths": [
+   "work/prompts"
+  ],
+  "group": "Work"
+ },
+ {
+  "tag": "some-org-4",
+  "purpose": "Work for [org] and the charities it incubates.",
+  "paths": [
+   "orgs/some-org-4"
+  ],
+  "group": "Orgs"
+ },
+ {
+  "tag": "some-org",
+  "purpose": "Alejo's job at [org].",
+  "paths": [
+   "orgs/some-org"
+  ],
+  "group": "Orgs"
+ },
+ {
+  "tag": "biosec",
+  "purpose": "Alejo's work in biosecurity, and the people he knows through it.",
+  "paths": [
+   "archive/2026-07/2026-07-29-some-person"
+  ],
+  "group": "Past"
+ },
+ {
+  "tag": "some-org-5",
+  "purpose": "Alejo's work with and for [org].",
+  "paths": [
+   "archive/2026-10/2026-10-some-org-5-work"
+  ],
+  "group": "Past"
+ },
+ {
+  "tag": "admin",
+  "purpose": "Alejo's personal admin: money and documents.",
+  "paths": [
+   "personal/admin"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "canon-feed",
+  "purpose": "Finding and learning from what's worth reading, watching and following.",
+  "paths": [
+   "personal/canon",
+   "personal/feed"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "conferences",
+  "purpose": "Choosing which events to travel to.",
+  "paths": [
+   "personal/conferences"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "food",
+  "purpose": "What Alejo eats, cooks and shares with others.",
+  "paths": [
+   "personal/food"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "health",
+  "purpose": "Alejo's health.",
+  "paths": [
+   "personal/health"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "mentoring",
+  "purpose": "Mentoring, in either direction.",
+  "paths": [
+   "personal/mentoring"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "relationships",
+  "purpose": "Alejo's relationships.",
+  "paths": [
+   "personal/people"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "stuff",
+  "purpose": "Finding things worth buying.",
+  "paths": [
+   "personal/stuff"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "websites",
+  "purpose": "Alejo's public websites and writing.",
+  "paths": [
+   "personal/websites/website"
+  ],
+  "group": "Personal"
+ },
+ {
+  "tag": "systems",
+  "purpose": "Alejo's own tools for working with agents.",
+  "paths": [
+   "systems"
+  ],
+  "group": "Systems"
+ }
+]

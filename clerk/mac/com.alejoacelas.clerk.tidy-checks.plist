@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.alejoacelas.clerk.tidy-checks</string>
+  <key>ProgramArguments</key><array><string>/Users/alejo/best/systems/clerk/mac/tidy-checks</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/Users/alejo/.local/bin:/opt/homebrew/bin:/usr/bin:/bin</string></dict>
+  <key>StartCalendarInterval</key><array>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>/Users/alejo/Library/Logs/clerk-tidy-checks.log</string>
+  <key>StandardErrorPath</key><string>/Users/alejo/Library/Logs/clerk-tidy-checks.log</string>
+</dict></plist>

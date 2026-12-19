@@ -1,0 +1,9 @@
+[Unit]
+Description=Mail roundup on Fridays at 12:00 London time, the mail sorter's weekly cutoff
+
+[Timer]
+OnCalendar=Fri *-*-* 12:00:00 Europe/London
+Persistent=true
+
+[Install]
+WantedBy=timers.target

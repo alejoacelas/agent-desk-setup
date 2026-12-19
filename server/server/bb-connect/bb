@@ -1,0 +1,14 @@
+#!/bin/sh
+# bb CLI on the server, through BB Connect to Alejo's BB on the Mac. Only `alejo` has it: the server's BB
+# machine is enrolled as alejo, and the deputy runner uses it to start confirmed Mac runs. `agent` holds no
+# BB credential, because any BB credential can start a full-access thread on the Mac.
+# Installed as /home/alejo/.local/lib/bb-connect/ (copy this folder there; see docs/setup.md).
+# The machine's own launcher points the CLI at 127.0.0.1:38886, where no BB server runs here.
+set -e
+machine=$(ls -d "$HOME"/.bb-machines/*/ 2>/dev/null | head -1)
+[ -n "$machine" ] && [ -x "$machine/npm/bin/bb" ] || { echo "bb: no BB machine install in ~/.bb-machines" >&2; exit 1; }
+export BB_CONNECT_CONFIG="${machine}config.json"
+: "${BB_SERVER_URL:=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).serverUrl)' "$BB_CONNECT_CONFIG")}"
+export BB_SERVER_URL
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--import=file://$(cd "$(dirname "$(readlink -f "$0")")" && pwd)/headers.mjs"
+exec "$machine/npm/bin/bb" "$@"

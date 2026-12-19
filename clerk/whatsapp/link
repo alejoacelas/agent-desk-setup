@@ -5,4 +5,7 @@
 # Scan the QR code in WhatsApp > Settings > Linked devices > Link a device.
 set -euo pipefail
 here="$(dirname "$(readlink -f "$0")")"
+# A new link needs a new session: keep the old one aside rather than reuse it.
+auth="$HOME/.local/share/whatsapp-cli"
+[ -e "$auth/creds.json" ] && mv "$auth" "$auth.replaced-$(date +%Y%m%d-%H%M%S)"
 exec node "$here/wa.js" link

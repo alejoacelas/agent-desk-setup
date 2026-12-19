@@ -1,45 +1,40 @@
 {
   "model": "opus",
   "fast_model": "claude-haiku-5-5",
-  "calendar_account": "you@gmail.com",
+  "calendar_account": "you@example.com",
   "default_tz": "Europe/London",
   "docket_hour": 8,
-  "open_base": "https://agent-server.your-tailnet.ts.net/o?p=",
+  "open_base": "https://agent-server.example.ts.net/o?p=",
   "alejo_emails": [
-    "you@gmail.com",
+    "you@example.com",
     "you@work.example",
     "you@other.example",
-    "you+ai@gmail.com",
+    "you+ai@example.com",
     "you@client.example"
   ],
   "gmail_accounts": [
-    "you@gmail.com",
-    "you@work.example"
+    "you@example.com"
   ],
   "slack_workspaces": {
-    "team": {
-      "route": "slack-team",
-      "team_id": "T00000000A",
-      "url": "https://team.slack.com"
-    },
-    "work": {
-      "route": "slack-work",
-      "team_id": "T00000000B",
-      "url": "https://work.slack.com"
+    "ai-uplift": {
+      "route": "slack-ai-uplift",
+      "team_id": "T00000000",
+      "url": "https://ai-uplift.slack.com"
     }
   },
   "alejo_slack": {
-    "team": "U00000000A",
-    "work": "U00000000B"
+    "ai-uplift": "U00000001"
   },
-  "clerk_user": "U00000000C",
+  "clerk_user": "U00000002",
   "channel_engagement_days": 90,
   "thread_follow_days": 14,
   "run_gap_days": 3,
   "first_run_backfill_days": 7,
   "notes_backfill_days": 90,
   "share_call_docs": true,
-  "docket_page": "https://agent-server.your-tailnet.ts.net/docket",
+  "call_links_email": true,
+  "docket_page": "https://agent-server.example.ts.net/docket",
   "weekly_day": "Friday",
-  "docket_page_dm": true
+  "login_watch": "<id>",
+  "judge_model": "claude-sonnet-5-5"
 }

@@ -1,0 +1,10 @@
+{
+  "name": "[org]",
+  "bill_to": ["[org]", "Attn: [name]", "<address>", "<address>"],
+  "prefix": "XX",
+  "currency": "GBP",
+  "rate": 100,
+  "due_days": 14,
+  "next": 9,
+  "notes": "last sent XX-2026-08 (August 2026); contract ended with the move away from [org]"
+}

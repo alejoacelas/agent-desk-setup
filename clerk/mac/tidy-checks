@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""Tidy-up checks that put an item on Alejo's docket only when they find something.
+
+They run on this Mac because the agent server has no clones of the repositories under
+~/best. launchd runs this at 07:00 on Fridays and at 12:00 every day
+(com.alejoacelas.clerk.tidy-checks.plist). Each run:
+
+runs each check that has come due in the last 6 days and hasn't run since, so a Mac
+asleep on Friday catches up:
+   - idle-billing      first Friday of the month
+   - public-versions   first Friday of the month
+
+Each check writes one desk generated/ item, and nothing when it finds nothing. What each
+item shows and what approval does is in clerk/desk-pipeline/sources/<check>.md.
+
+  tidy-checks                     the scheduled run
+  tidy-checks --only <check>      run one check now, whatever the schedule
+  tidy-checks --dry-run           print the items instead of writing them
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+BEST = Path(os.environ.get("TIDY_ROOT", Path.home() / "best"))
+DESK = BEST / "systems" / "desk"
+STATE = Path(os.environ.get("TIDY_STATE", Path.home() / ".local/state/tidy-checks.json"))
+SOURCES = "https://github.com/alejoacelas/systems/blob/main/clerk/desk-pipeline/sources/"
+OWNER = "alejoacelas"
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build", "archive"}
+SWEEP_REPOS = 5        # a subject in this many repos on one day is a sweep, not work
+AREAS = ("work", "personal", "systems")
+BILLING_IDLE = 30
+PUBLIC_PER_RUN = 5
+ALWAYS_PRIVATE = {"desk", "private-skills"}  # monorepos say so in their AGENTS.md
+CLAUDE = shutil.which("claude") or str(Path.home() / ".local/bin/claude")
+
+
+def log(*a):
+    print(datetime.now().strftime("%Y-%m-%d %H:%M"), *a, flush=True)
+
+
+def run(*args, cwd=None, check=True, timeout=600, input=None):
+    r = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout, input=input)
+    if check and r.returncode:
+        raise RuntimeError(f"{' '.join(map(str, args[:4]))}: {(r.stderr or r.stdout).strip()[:300]}")
+    return r.stdout.strip()
+
+
+def git(repo, *args, check=True):
+    return run("git", "-C", str(repo), *args, check=check)
+
+
+# ---------- frontmatter (the server writes it with lib.dump_fm: flat keys, inline lists, JSON-quoted when risky) ----------
+
+def _value(s):
+    s = s.strip()
+    if s.startswith('"'):
+        try:
+            return json.loads(s)
+        except ValueError:
+            return s.strip('"')
+    if s.startswith("'") and s.endswith("'"):
+        return s[1:-1]
+    return s
+
+
+def _list(s):
+    inner, out, cur, q = s.strip()[1:-1], [], "", False
+    for i, c in enumerate(inner):
+        if c == '"' and (i == 0 or inner[i - 1] != "\\"):
+            q = not q
+        if c == "," and not q:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += c
+    if cur.strip():
+        out.append(cur)
+    return [_value(x) for x in out if x.strip()]
+
+
+def read_fm(path):
+    text = Path(path).read_text()
+    if not text.startswith("---\n") or "\n---\n" not in text[4:]:
+        return {}, text
+    head, body = text[4:].split("\n---\n", 1)
+    fm, key = {}, None
+    for line in head.splitlines():
+        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", line)
+        if m:
+            key, v = m.group(1), m.group(2)
+            fm[key] = _list(v) if v.strip().startswith("[") else (_value(v) if v.strip() else [])
+        elif key and re.match(r"^\s*-\s+", line) and isinstance(fm.get(key), list):
+            fm[key].append(_value(re.sub(r"^\s*-\s+", "", line)))
+    return fm, body
+
+
+def _scalar(v):
+    s = str(v)
+    if s == "" or s[0] in "-?:,[]{}#&*!|>'\"%@`" or ": " in s or " #" in s or re.search(r"[,\[\]{}]", s):
+        return json.dumps(s, ensure_ascii=False)
+    return s
+
+
+def dump_fm(fm):
+    lines = ["---"]
+    for k, v in fm.items():
+        lines.append(f"{k}: [{', '.join(_scalar(x) for x in v)}]" if isinstance(v, list) else f"{k}: {_scalar(v)}")
+    return "\n".join(lines + ["---"]) + "\n"
+
+
+# ---------- repositories and real activity ----------
+
+def find_repos(base=BEST, depth=0):
+    try:
+        entries = list(os.scandir(base))
+    except OSError:
+        return
+    if any(e.name == ".git" for e in entries):
+        yield Path(base)
+    if depth >= 4:
+        return
+    for e in entries:
+        if e.is_dir(follow_symlinks=False) and e.name not in SKIP_DIRS and not e.name.startswith("."):
+            yield from find_repos(e.path, depth + 1)
+
+
+def history(repo, days=400, path="."):
+    out = git(repo, "log", f"--since={days}.days", "--format=%ad\t%s", "--date=short", "--", path, check=False)
+    return [tuple(l.split("\t", 1)) for l in out.splitlines() if "\t" in l]
+
+
+def sweeps(logs):
+    """(day, subject) pairs that appear in SWEEP_REPOS or more repositories: path sweeps, not work."""
+    seen = defaultdict(set)
+    for repo, entries in logs.items():
+        for day, subj in set(entries):
+            seen[(day, subj)].add(repo)
+    return {k for k, v in seen.items() if len(v) >= SWEEP_REPOS}
+
+
+def last_real(entries, sweep):
+    days = [d for d, s in entries if (d, s) not in sweep]
+    return max(days) if days else None
+
+
+def agents_md(repo):
+    p = Path(repo) / "AGENTS.md"
+    return p.read_text() if p.exists() else ""
+
+
+def tags(text):
+    m = re.search(r"^(?:-\s*)?tags:\s*(.+)$", text, re.I | re.M)
+    return m.group(1).strip().strip("[]") if m else ""
+
+
+def running_line(text):
+    """The "Still running or billing" line with its continuation lines, or ''."""
+    m = re.search(r"^(\s*)-\s*Still running or billing:\s*(.*(?:\n\1[ \t]+\S.*)*)", text, re.I | re.M)
+    return re.sub(r"\s+", " ", m.group(2)).strip() if m else ""
+
+
+def runs_nothing(line):
+    return not line or re.match(r"(none|nothing)\b", line, re.I)
+
+
+def folders():
+    """The project folders under ~/best: each area's folders and its projects/ folders, and each org's folders."""
+    tops = [BEST / a for a in AREAS] + [BEST / a / "projects" for a in AREAS]
+    tops += [o for o in sorted((BEST / "orgs").iterdir()) if o.is_dir()] if (BEST / "orgs").is_dir() else []
+    for top in tops:
+        if top.is_dir():
+            yield from sorted(d for d in top.iterdir() if d.is_dir() and not d.name.startswith(".")
+                              and d.name != "projects" and d.name not in SKIP_DIRS)
+
+
+def projects(sweep):
+    out = []
+    for d in folders():
+        top = git(d, "rev-parse", "--show-toplevel", check=False)
+        if not top:
+            continue
+        text = agents_md(d)
+        rel = str(d.relative_to(BEST))
+        out.append({"name": rel, "path": d, "last": last_real(history(top, path=str(d)), sweep), "tags": tags(text),
+                    "running": running_line(text), "agents": text[:1500]})
+    return out
+
+
+def idle_days(p, today):
+    return (today - date.fromisoformat(p["last"])).days if p["last"] else 9999
+
+
+# ---------- claude ----------
+
+def claude(prompt, cwd=None, timeout=1800, full=False):
+    args = [CLAUDE, "-p", "--model", "opus", "--output-format", "text"]
+    if full:
+        args.append("--dangerously-skip-permissions")
+    return run(*args, cwd=cwd, timeout=timeout, input=prompt)
+
+
+def claude_json(prompt, **kw):
+    out = claude(prompt, **kw)
+    m = re.search(r"\{.*\}|\[.*\]", out, re.S)
+    if not m:
+        raise RuntimeError(f"no JSON from claude: {out[-300:]}")
+    return json.loads(m.group(0))
+
+
+# ---------- items ----------
+
+def write_item(slug, fm, body, dry_run):
+    today = date.today().isoformat()
+    fm = {"people": [], "source": slug, "from": SOURCES + f"{slug}.md", **fm}
+    text = dump_fm(fm) + "\n" + f"[from]({SOURCES}{slug}.md)\n\n" + body.strip() + "\n"
+    if dry_run:
+        print(text)
+        return None
+    git(DESK, "pull", "-q", "--rebase", "--autostash")
+    path = DESK / "generated" / today[:7] / f"{today}-{slug}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    rel = str(path.relative_to(DESK))
+    git(DESK, "add", rel)
+    git(DESK, "commit", "-q", "-m", f"Docket item from the {slug} check", "--", rel)
+    git(DESK, "push", "-q")
+    log(f"wrote {rel}")
+    return path
+
+
+def past_items(slug):
+    return sorted((DESK / "generated").glob(f"**/*-{slug}.md"))
+
+
+# ---------- checks ----------
+
+def idle_billing(ctx, dry_run):
+    today = date.today()
+    found = [p for p in ctx["projects"] if not runs_nothing(p["running"]) and idle_days(p, today) >= BILLING_IDLE]
+    if not found:
+        log("idle-billing: nothing idle and running")
+        return
+    rec = claude_json(
+        "These projects of Alejo's still run or bill something but have had no real work for 30 days or more. "
+        "For each, recommend `keep` or `stop`, with what stopping means (which service, how) and the monthly cost "
+        "if its AGENTS.md states one (else 'unknown'). Local-only things that cost nothing and aren't running "
+        "between sessions: recommend `fix the line` (its still-running line should say none).\n\n"
+        "Reply with only JSON: {\"<name>\": {\"rec\": \"keep|stop|fix the line\", \"cost\": \"...\", \"how\": \"<under 20 words>\", "
+        "\"why\": \"<under 15 words>\"}}\n\n" + json.dumps(
+            [{"name": p["name"], "last_real_commit": p["last"], "still_running": p["running"], "agents_md": p["agents"]}
+             for p in found], indent=1))
+    rows = []
+    for p in found:
+        r = rec.get(p["name"]) or {"rec": "keep", "cost": "unknown", "how": "", "why": "no recommendation"}
+        rows.append(f"- `{p['name']}` ({r['rec']}): {p['running']} Cost: {r['cost'].rstrip('.')}. Last real work "
+                    f"{p['last'] or 'never'}. {r['why'].rstrip('.')}." + (f" To stop: {r['how']}" if r["rec"] == "stop" else ""))
+    write_item("idle-billing", {
+        "why": f"{len(rows)} idle {'project still runs' if len(rows) == 1 else 'projects still run'} or bills something",
+        "next": "Take each recommendation below: stop, keep, or fix the line (do|skip|defer)"},
+        "These projects say they still run or bill something, and have had no real work for 30 days or more:\n\n"
+        + "\n".join(rows), dry_run)
+
+
+PREP = """You are preparing a public version of Alejo Acelas's private repository `{name}`. This folder is a
+copy of its current files, without history; you may change anything in it. Nothing here is pushed until you finish,
+and the copy goes to a new private repository that Alejo makes public only after reviewing what you changed.
+
+Remove or rewrite everything that must stay private:
+- credentials, tokens, keys, `.env` files and 1Password item ids or references to specific vault items;
+- employer or client information (clients', employers' and other organisations' internal matters);
+- other people's non-public information: names of private individuals (except Alejo), their messages, emails,
+  call content, quotes;
+- infrastructure details: tailnet hostnames (*.ts.net), IPs, Slack channel or user IDs, internal URLs;
+- anything personal about Alejo beyond his name (health, money, addresses).
+Keep the work itself useful: replace removed specifics with neutral placeholders where code needs them, and drop
+data folders whose content is all private. Add a short README.md if there is none. Don't run the code or install
+anything.
+
+If the repository can't be made public in a useful form (nearly everything in it is private), change nothing and
+say so.
+
+Reply with only JSON: {{"publishable": true|false, "summary": "<what the public version is, one line>",
+"changes": ["<each change, one line: what you removed or rewrote and why>"], "reason": "<if not publishable>"}}"""
+
+
+def public_versions(ctx, dry_run):
+    repos = json.loads(run("gh", "repo", "list", OWNER, "--visibility", "private", "--limit", "400",
+                           "--json", "name,description,isArchived,url"))
+    names = {r["name"] for r in json.loads(run("gh", "repo", "list", OWNER, "--limit", "1000", "--json", "name"))}
+    clones = {}
+    for repo in ctx["repos"]:
+        url = git(repo, "remote", "get-url", "origin", check=False)
+        m = re.search(rf"github\.com[:/]{OWNER}/([^/]+?)(\.git)?$", url)
+        if m:
+            clones.setdefault(m.group(1), repo)
+    done = set()
+    for f in past_items("public-versions"):
+        done.update(read_fm(f)[0].get("repos") or [])
+    cands = [r for r in repos if not r["isArchived"] and r["name"] in clones and not r["name"].endswith("-public")
+             and f"{r['name']}-public" not in names and r["name"] not in done and r["name"] not in ALWAYS_PRIVATE
+             and "keep this repository private" not in " ".join(agents_md(clones[r["name"]]).lower().split())]
+    if not cands:
+        log("public-versions: no candidates")
+        return
+    listing = [{"name": r["name"], "description": r["description"], "path": str(clones[r["name"]].relative_to(BEST)),
+                "agents_md": agents_md(clones[r["name"]])[:1200]} for r in cands]
+    pick = claude_json(
+        f"Alejo keeps repositories public unless they hold credentials, employer or client information, or "
+        f"others' non-public information. These private repositories have no public version yet. Pick the "
+        f"{PUBLIC_PER_RUN} most likely to make a useful public version once private details are removed: tools, "
+        f"methods and writing are good; repositories that are mostly other people's data or a client's work are "
+        f"poor, as are monorepos whose AGENTS.md says to keep them private.\n\nReply with only JSON: "
+        f"{{\"picks\": [\"<name>\", ...]}}\n\n" + json.dumps(listing, indent=1))["picks"]
+    pick = [n for n in pick if n in clones][:PUBLIC_PER_RUN]
+    remaining = len(cands) - len(pick)
+
+    def prepare(name):
+        tmp = Path(tempfile.mkdtemp(prefix=f"public-{name}-"))
+        try:
+            subprocess.run(f"git -C '{clones[name]}' archive HEAD | tar -x -C '{tmp}'", shell=True, check=True)
+            res = claude_json(PREP.format(name=name), cwd=tmp, full=True, timeout=2400)
+            if not res.get("publishable"):
+                return name, {**res, "url": None}
+            if dry_run:
+                return name, {**res, "url": f"(dry run: would create {OWNER}/{name}-public, private)"}
+            git(tmp, "init", "-q", "-b", "main")
+            git(tmp, "add", "-A")
+            git(tmp, "commit", "-q", "-m", f"Public version of {name}")
+            run("gh", "repo", "create", f"{OWNER}/{name}-public", "--private", "--source", str(tmp), "--push",
+                "--description", (res.get("summary") or "")[:300], cwd=tmp)
+            return name, {**res, "url": f"https://github.com/{OWNER}/{name}-public"}
+        except Exception as e:
+            return name, {"publishable": False, "reason": f"preparing failed: {e}", "url": None, "changes": []}
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    with ThreadPoolExecutor(PUBLIC_PER_RUN) as ex:
+        results = dict(ex.map(prepare, pick))
+    ready = [n for n in pick if results[n].get("url")]
+    rows = []
+    for n in pick:
+        r = results[n]
+        if r.get("url"):
+            rows.append(f"### `{n}` → [{n}-public]({r['url']}) (private until approved)\n\n{r.get('summary', '')}\n\n"
+                        + "\n".join(f"- {c}" for c in r.get("changes") or []))
+        else:
+            rows.append(f"### `{n}`: no public version\n\n{r.get('reason', '')}")
+    if not rows:
+        return
+    write_item("public-versions", {
+        "repos": pick,
+        "why": f"{len(ready)} private {'repository has' if len(ready) == 1 else 'repositories have'} a public version ready to review",
+        "next": "Publish each copy below; name any to keep private (do|skip|defer)"},
+        "Each copy below is a new private repository holding the current files without history, with what must stay "
+        "private removed or changed as listed. Approving makes the copies public; the originals stay private.\n\n"
+        + "\n\n".join(rows)
+        + f"\n\n{remaining} more private {'repository' if remaining == 1 else 'repositories'} with a local clone "
+          f"wait for the next monthly runs ({PUBLIC_PER_RUN} per run).", dry_run)
+
+
+CHECKS = {"idle-billing": idle_billing, "public-versions": public_versions}
+
+
+def due(slug, day):
+    return day.weekday() == 4 and day.day <= 7
+
+
+def last_due(slug, today):
+    for i in range(7):
+        d = today - timedelta(days=i)
+        if due(slug, d):
+            return d
+    return None
+
+
+# ---------- main ----------
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", choices=CHECKS)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    today = date.today()
+    try:
+        state = json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        state = {}
+    todo = [a.only] if a.only else [s for s in CHECKS if (d := last_due(s, today)) and state.get(s, "") < d.isoformat()]
+    if not todo:
+        return 0
+    repos = list(find_repos())
+    logs = {r: history(r) for r in repos}
+    sweep = sweeps(logs)
+    ctx = {"repos": repos, "projects": projects(sweep)}
+    failed = 0
+    for slug in todo:
+        log(f"running {slug}")
+        try:
+            CHECKS[slug](ctx, a.dry_run)
+        except Exception as e:
+            failed += 1
+            log(f"{slug} failed: {e}")
+            continue
+        if not a.dry_run:  # re-read, so two runs at once don't drop each other's dates
+            try:
+                state = json.loads(STATE.read_text())
+            except (OSError, ValueError):
+                state = {}
+            state[slug] = today.isoformat()
+            STATE.parent.mkdir(parents=True, exist_ok=True)
+            STATE.write_text(json.dumps(state, indent=1))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

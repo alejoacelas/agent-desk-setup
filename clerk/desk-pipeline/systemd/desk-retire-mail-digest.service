@@ -1,7 +1,0 @@
-[Unit]
-Description=Retire the mail digest if the docket ran cleanly on 1-3 Nov 2026 (runs as alejo)
-
-[Service]
-Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-Type=oneshot
-ExecStart=/usr/bin/python3 /home/agent/work/clerk/desk-pipeline/retire_mail_digest.py

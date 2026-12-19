@@ -1,0 +1,66 @@
+#!/home/agent/.local/share/tools-venv/bin/python -I
+"""Print the text of a public web page after its JavaScript has run, in a headless Chromium on the server.
+
+render-page URL                 the page's visible text
+render-page --html URL          its rendered HTML instead
+render-page --timeout 45 URL    seconds to allow (default 30)
+render-page --check             exit 0 if the browser starts (used by live.py)
+
+For PUBLIC pages that need JavaScript (Ashby, Lever or Greenhouse postings, single-page apps), when a plain
+fetch shows an empty shell. Every run starts a fresh browser with no cookies and no logins, so a page behind
+a sign-in shows its sign-in page: those still need Alejo's Chrome (capabilities.md, the Chrome row).
+Installed by tools/install (friction chrome-unresponsive-unattended).
+"""
+import argparse
+import sys
+
+from playwright.sync_api import Error, TimeoutError as PlaywrightTimeout, sync_playwright
+
+
+def render(url, html=False, timeout=30):
+    ms = int(timeout * 1000)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        try:
+            page = browser.new_context(java_script_enabled=True, accept_downloads=False).new_page()
+            page.set_default_timeout(ms)
+            page.goto(url, wait_until="domcontentloaded", timeout=ms)
+            try:  # let client-side rendering finish; some pages never go quiet, so this is best effort
+                page.wait_for_load_state("networkidle", timeout=min(ms, 15000))
+            except PlaywrightTimeout:
+                pass
+            return page.content() if html else page.inner_text("body")
+        finally:
+            browser.close()
+
+
+def check():
+    with sync_playwright() as p:
+        p.chromium.launch(headless=True).close()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("url", nargs="?")
+    ap.add_argument("--html", action="store_true", help="print the rendered HTML instead of the text")
+    ap.add_argument("--timeout", type=float, default=30, help="seconds (default 30)")
+    ap.add_argument("--check", action="store_true", help="only start and close the browser")
+    a = ap.parse_args()
+    try:
+        if a.check:
+            check()
+            return 0
+        if not a.url or not a.url.startswith(("http://", "https://")):
+            ap.error("give an http(s) URL")
+        print(render(a.url, a.html, a.timeout))
+        return 0
+    except PlaywrightTimeout:
+        print(f"render-page: {a.url} didn't load within {a.timeout:g}s", file=sys.stderr)
+        return 2
+    except Error as e:
+        print(f"render-page: {str(e).splitlines()[0]}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

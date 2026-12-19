@@ -83,6 +83,12 @@
    "mcp__claude_ai_Spotify__generate_playlist",
    "mcp__claude_ai_Spotify__remove_from_library",
    "mcp__claude_ai_Spotify__save_to_library",
+   "mcp__claude_ai_Fluency_interview",
+   "mcp__claude_ai_google-workspace-api-pilot",
+   "mcp__claude_ai_render_html",
+   "mcp__claude_ai_test_two_login_option",
+   "mcp__claude_ai_slack-x-cli",
+   "mcp__claude_ai_slack-cli-mcp",
    "mcp__claude_ai_Notion",
    "mcp__claude_ai_Resend"
   ]

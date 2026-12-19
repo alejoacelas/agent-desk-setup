@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the agent user off the deputy runner's ports
+After=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/deputy-runner-guard add
+ExecStop=/usr/local/sbin/deputy-runner-guard remove
+
+[Install]
+WantedBy=multi-user.target

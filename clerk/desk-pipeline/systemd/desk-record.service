@@ -7,3 +7,5 @@ Type=oneshot
 WorkingDirectory=%h/work/clerk/desk-pipeline
 ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/record.py
 TimeoutStartSec=50min
+# The same limit in seconds, so a clone repair's Claude run stops in time for the job's error path (lib.run_claude).
+Environment=DESK_TIME_LIMIT=3000

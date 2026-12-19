@@ -1,0 +1,11 @@
+[Unit]
+Description=Draft Slack posts for things Alejo read, for the docket's optional section
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/post_drafts.py
+TimeoutStartSec=1h
+# The same limit in seconds, as the other job units carry (lib.run_claude).
+Environment=DESK_TIME_LIMIT=3600

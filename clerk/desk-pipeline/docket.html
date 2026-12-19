@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Docket</title>
+<link rel="manifest" href="/docket/manifest.webmanifest">
+<link rel="icon" href="/docket/icon-192.png?v=2">
 <style>
 :root{
   --bg:#fbfaf8; --card:#ffffff; --ink:#1f1f1f; --muted:#6b6b6b; --faint:#a3a3a3;
@@ -13,7 +15,10 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:780px;margin:0 auto;padding:24px 16px 120px}
-header h1{font-size:22px;margin:0 0 4px;font-weight:650}
+header h1{font-size:22px;margin:0 0 4px;font-weight:650;display:flex;align-items:baseline;gap:10px}
+header h1 a{font-size:18px;font-weight:400;color:var(--accent);text-decoration:none;padding:0 4px}
+header h1 a.off{color:var(--line);pointer-events:none}
+header h1 .past{font-size:12px;font-weight:500;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:1px 8px}
 .sub{color:var(--muted);margin:0 0 6px}
 .sub a{color:var(--accent);text-decoration:none}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:6px 10px;font-size:13px;margin:8px 0}
@@ -32,6 +37,8 @@ li.item .why{color:var(--muted)}
 .flag{display:block;font-size:13px;color:var(--warn);margin-top:2px}
 .chip{font-size:12px;border-radius:10px;padding:1px 8px;white-space:nowrap;background:var(--accent-soft);color:var(--accent);font-weight:550}
 .chip.skip{background:#f0eee9;color:var(--muted)}
+.chip.yours{background:var(--warn-soft);color:var(--warn)}
+.chip.deputy{background:var(--ok-soft);color:var(--ok)}
 .chip.state{background:var(--ok-soft);color:var(--ok)}
 .chip.queued{background:var(--warn-soft);color:var(--warn)}
 .chip.failed{background:#fbe9e7;color:#a5301e}
@@ -59,52 +66,261 @@ textarea.ibox{grid-column:2 / 4;font:inherit;font-size:14px;width:100%;min-heigh
 .picker td.sel{background:var(--accent);color:#fff}
 .picker .foot{font-size:12px;color:var(--faint);margin-top:6px}
 kbd{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #d9d5cc;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--card);color:var(--ink)}
-footer.keys{position:fixed;left:0;right:0;bottom:0;background:rgba(251,250,248,.96);border-top:1px solid var(--line);padding:8px 16px;font-size:12.5px;color:var(--muted)}
-footer.keys div{max-width:780px;margin:0 auto;display:flex;flex-wrap:wrap;gap:4px 14px}
+#options{position:fixed;z-index:30;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -5px 24px #0001;padding:16px clamp(14px,3vw,36px) 12px;max-height:60vh;overflow:auto;color:var(--ink)}
+#options[hidden],#options [hidden]{display:none}
+#options:focus{outline:none}
+#options .filter:focus-within{border-top-color:var(--accent)}
+#options .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr));gap:14px 28px;max-width:1100px;margin:auto}
+#options h2{font:600 11px/1.4 -apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 7px}
+#options button{display:flex;align-items:baseline;gap:9px;width:100%;border:0;border-radius:4px;padding:4px 5px;margin-left:-5px;background:none;color:inherit;text-align:left;font:13px/1.45 -apple-system,sans-serif;cursor:pointer}
+#options button:hover,#options button:focus-visible,#options button.search-choice{background:var(--soft,#8881);outline:1px solid var(--line)}
+#options kbd{min-width:30px;flex:none;text-align:center}
+#options .filter{display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);margin:12px auto 0;padding-top:9px;max-width:1100px}
+#options input{width:100%;background:transparent;border:0;color:inherit;outline:0;font:13px -apple-system,sans-serif}
+#options .no-matches{color:var(--muted);font-size:13px}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .empty{color:var(--muted);margin-top:30px}
-@media (max-width:560px){li.item{grid-template-columns:1fr auto}li.item .d{display:none}.detail,.instr,textarea.ibox,.ihint,.picker{grid-column:1 / 3}footer.keys{display:none}}
+
+nav.tabs{display:flex;gap:14px;margin:-14px 0 10px;opacity:.45;transition:opacity .15s}
+nav.tabs:hover{opacity:1}
+nav.tabs a{color:var(--muted);text-decoration:none;font-size:12px;padding:2px 0}
+nav.tabs a.on{color:var(--ink);font-weight:600}
+#prompt{position:fixed;inset:0;z-index:20;background:rgba(31,31,31,.18);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#prompt[hidden]{display:none}
+#deputy{position:fixed;inset:0;z-index:40;background:rgba(31,31,31,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#deputy[hidden]{display:none}
+#deputy .box{position:absolute;left:50%;top:10vh;transform:translateX(-50%);width:min(680px,calc(100vw - 32px));background:var(--card);
+  border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08);overflow:hidden}
+#deputy iframe{display:block;width:100%;height:min(520px,70vh);border:0}
+#deputy .foot{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;color:var(--faint);border-top:1px solid var(--line);background:#f7f6f2;padding:6px 14px}
+#deputy .foot button,li.src button[data-revoke]{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:5px;padding:1px 8px;cursor:pointer;color:var(--ink)}
+#prompt .box{position:absolute;left:50%;top:18vh;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));background:rgba(255,255,255,.97);
+  border:1px solid rgba(0,0,0,.08);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08);overflow:hidden;animation:pop .12s ease-out}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) scale(.98)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+#prompt .where{font-size:12px;color:var(--faint);padding:12px 18px 0}
+#prompt textarea{display:block;font:inherit;font-size:18px;line-height:1.45;width:100%;min-height:52px;max-height:40vh;border:0;outline:0;resize:none;padding:6px 18px 14px;background:transparent;color:var(--ink)}
+#prompt textarea::placeholder{color:#b5b1a8}
+#prompt .past{max-height:42vh;overflow-y:auto;padding:0 12px 10px}
+#prompt .past:empty{display:none}
+#prompt .answers{margin-top:10px}
+.sub a{color:var(--warn);cursor:pointer;text-decoration:none}
+#prompt .ihint{font-size:12px;color:var(--faint);border-top:1px solid var(--line);background:#f7f6f2;padding:8px 18px;display:flex;gap:14px;flex-wrap:wrap}
+.msg{font-size:13px;background:var(--warn-soft);border-radius:5px;padding:4px 8px;margin-top:6px;display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+.msg::before{content:"Your message: ";color:var(--warn);font-weight:600;white-space:nowrap}
+.msg span.txt{flex:1}
+.fold{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fold.open{white-space:normal;cursor:default}
+.ans{cursor:pointer}
+.ans .line{display:flex;gap:8px;align-items:baseline;min-width:0}
+.ans .line .when{flex:none}
+.ans .line .sum{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.ans .line .sum.wait{color:var(--warn);font-weight:600}
+.ans .full{display:none;margin-top:4px;cursor:auto}
+.ans.open .full{display:block}
+li.item .kind{font-size:11px;color:var(--faint);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+li.src{grid-template-columns:1fr auto}
+li.src .sched{display:block;font-size:13px;color:var(--muted)}
+li.src .right{font-size:12px;color:var(--faint);text-align:right;white-space:nowrap}
+li.src .right b{color:var(--accent);font-weight:550}
+li.src .detail{grid-column:1 / 3}
+.detail dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0 0 8px;font-size:13px}
+.detail dt{color:var(--faint)}
+.detail dd{margin:0}
+.detail .body{white-space:pre-wrap;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:6px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.card .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.card .l{font-size:12px;color:var(--muted);line-height:1.3}
+.tbl{overflow-x:auto;margin-top:4px}
+.tbl table{border-collapse:collapse;font-size:13px;width:100%;font-variant-numeric:tabular-nums}
+.tbl th{text-align:right;color:var(--faint);font-weight:500;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{text-align:right;padding:4px 8px;border-bottom:1px solid #f0ede7;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;white-space:normal}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);vertical-align:middle;margin-right:6px;opacity:.7}
+ul.findings li{padding:6px 0 6px 12px;border-left:3px solid var(--line);margin:0 0 8px}
+ul.findings li b{font-weight:600}
+ul.findings li p{margin:2px 0 0;color:var(--muted);font-size:14px}
+ul.plain li{padding:3px 0;font-size:14px}
+ul.plain li span{color:var(--faint);font-size:12px;margin-left:6px}
+.alerts{margin:8px 0 0}
+.alerts .alert{background:#fbe9e7;color:#a5301e;border-radius:6px;padding:6px 10px;font-size:13px;margin:0 0 6px}
+.alerts .alert .when{color:#c98a7f;font-size:11.5px;margin-left:6px}
+.running{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.running div{padding:1px 0}
+.running .when{color:var(--faint);font-size:11.5px;margin-left:6px}
+.running .bad{color:#a5301e}
+.answers{margin:12px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:13.5px}
+.answers .head{display:flex;justify-content:space-between;padding:6px 12px;font-size:12px;color:var(--faint);border-bottom:1px solid #f0ede7}
+.answers .head button{font:inherit;border:0;background:none;color:var(--accent);cursor:pointer;padding:0}
+.ans{padding:8px 12px;border-top:1px solid #f0ede7}
+.ans:first-of-type{border-top:0}
+.ans .when{font-size:11.5px;color:var(--faint)}
+.ans .req{color:var(--muted);white-space:pre-wrap;margin:2px 0}
+.ans .txt{white-space:pre-wrap}
+.ans .txt a{color:var(--accent);text-decoration:none}
+.ans .txt code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f1ec;border-radius:3px;padding:0 3px}
+.ans .st{display:inline-block;margin-top:2px;font-weight:600;color:var(--ok)}
+.ans .st.wait{color:var(--warn)}
+.ans .st.prog{color:var(--accent)}
+.ans .acts{margin-top:6px}
+.ans .acts button,#pwhere button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:5px;padding:1px 8px;cursor:pointer;color:var(--accent)}
+.ans.following{border-left:3px solid var(--accent);padding-left:9px;background:var(--accent-soft)}
+#pwhere b{color:var(--accent);font-weight:600}
+.search{display:flex;align-items:center;gap:8px;margin:6px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:5px 10px}
+.search[hidden]{display:none}
+.search:focus-within{border-color:var(--accent)}
+.search span{color:var(--faint);font-size:13px}
+.search input{flex:1;font:inherit;font-size:15px;border:0;outline:0;background:transparent;color:var(--ink)}
+.chip.dropped{background:#f0eee9;color:var(--muted)}
+mark{background:#fff1b8;color:inherit;border-radius:2px}
+html{overscroll-behavior-y:contain}
+#pull{position:fixed;top:0;left:0;right:0;z-index:15;height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;
+  font-size:13px;color:var(--muted);background:var(--bg);pointer-events:none}
+#pull span{padding:0 0 8px}
+#pull.ready{color:var(--accent);font-weight:600}
+.sub a[data-unclear]{color:var(--muted);text-decoration:underline dotted}
+.sub a[data-msg]{color:var(--muted)}
+.sub a[data-filed]{color:var(--muted)}
+.roundup h3{font-size:13px;font-weight:600;margin:12px 0 2px}
+.roundup ul{margin:0;padding-left:18px}
+.roundup li{font-size:14px;padding:2px 0}
+.roundup li a{color:var(--faint);font-size:12px;text-decoration:none;white-space:nowrap}
+#filed a{color:inherit}
+/* The key trace (Hyper menu K, or ?keys=debug): each keydown and what took it, out of the way. */
+#keylog{position:fixed;left:8px;bottom:8px;z-index:60;max-width:min(560px,calc(100vw - 16px));font:11px/1.45 ui-monospace,Menlo,monospace;color:#eee;background:rgba(20,20,20,.82);border-radius:6px;padding:6px 8px;pointer-events:none;white-space:pre-wrap;word-break:break-all}
+/* Touch equivalents of keys: a tapped hint key or chip does what the key does. */
+a[data-press]{cursor:pointer;color:inherit;text-decoration:none}
+[data-undo]{cursor:pointer}
+@media (max-width:560px){li.item{grid-template-columns:1fr auto}li.src .detail{grid-column:1 / 3}li.item .d{display:none}.detail,.instr,textarea.ibox,.ihint,.picker{grid-column:1 / 3}}
 </style>
 </head>
 <body>
 <main>
+  <nav class="tabs" id="tabs">
+    <a href="?" data-view="docket">Docket</a>
+    <a href="?v=recurring" data-view="recurring">Recurring</a>
+    <a href="?v=patterns" data-view="patterns">Patterns</a>
+    <a href="?v=done" data-view="done">Done</a>
+  </nav>
   <header>
     <h1 id="h1">Docket</h1>
     <p class="sub" id="sub"></p>
+    <div class="alerts" id="alerts" hidden></div>
+    <div class="running" id="running" hidden></div>
+    <div class="running" id="filed" hidden></div>
     <div id="banner"></div>
-    <p class="note" id="mailnote" hidden></p>
+    <label class="search" id="qrow" hidden><span>Search</span><input id="q" type="text" autocomplete="off" spellcheck="false"
+      placeholder="Type to search what's done: title, why, reason, path"></label>
   </header>
   <div id="list"></div>
 </main>
-<footer class="keys"><div>
-  <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
-  <span><kbd>→</kbd> more</span>
-  <span><kbd>←</kbd> less</span>
-  <span><kbd>Space</kbd> take the recommendation</span>
-  <span><kbd>s</kbd> snooze to suggested date</span>
-  <span><kbd>S</kbd> pick a date</span>
-  <span><kbd>↵</kbd> instruction</span>
-  <span><kbd>x</kbd> skip</span>
-  <span><kbd>u</kbd> undo</span>
-  <span><kbd>o</kbd> open</span>
-</div></footer>
+<section id="options" role="dialog" aria-label="Docket commands" tabindex="-1" hidden><div class="groups">
+<section><h2>Views</h2>
+  <button type="button" data-key="1" data-views="docket patterns recurring done"><kbd>;-1</kbd>Docket</button>
+  <button type="button" data-key="2" data-views="docket patterns recurring done"><kbd>;-2</kbd>Recurring</button>
+  <button type="button" data-key="3" data-views="docket patterns recurring done"><kbd>;-3</kbd>Patterns</button>
+  <button type="button" data-key="4" data-views="docket patterns recurring done"><kbd>;-4</kbd>Done history</button>
+  <button type="button" data-key="Tab" data-views="docket patterns recurring done"><kbd>Tab</kbd>Docket / Done</button>
+</section>
+<section><h2>Navigate</h2>
+  <button type="button" data-key="↑" data-views="docket patterns recurring done"><kbd>↑</kbd>Previous item</button>
+  <button type="button" data-key="↓" data-views="docket patterns recurring done"><kbd>↓</kbd>Next item</button>
+  <button type="button" data-key="→" data-views="docket patterns recurring done"><kbd>→</kbd>Show details</button>
+  <button type="button" data-key="←" data-views="docket patterns recurring done"><kbd>←</kbd>Hide details</button>
+  <button type="button" data-key="⌘⇧[" data-views="docket patterns"><kbd>⌘⇧[</kbd>Previous day</button>
+  <button type="button" data-key="⌘⇧]" data-views="docket patterns"><kbd>⌘⇧]</kbd>Next day</button>
+</section>
+<section><h2>This item</h2>
+  <button type="button" data-key="f" data-views="docket patterns"><kbd>f</kbd>Approve: the agent does it (or skip, snooze)</button>
+  <button type="button" data-key="d" data-views="docket patterns"><kbd>d</kbd>I did this myself</button>
+  <button type="button" data-key="r" data-views="docket patterns"><kbd>r</kbd>Approve for the deputy (can send)</button>
+  <button type="button" data-key="x" data-views="docket patterns"><kbd>x</kbd>Skip: drop it</button>
+  <button type="button" data-key="s" data-views="docket patterns"><kbd>s</kbd>Snooze to the suggested date</button>
+  <button type="button" data-key="S" data-views="docket patterns"><kbd>S</kbd>Snooze to a date I pick</button>
+  <button type="button" data-key="↵" data-views="docket patterns"><kbd>↵</kbd>Tell the agent what to do</button>
+  <button type="button" data-key="u" data-views="docket patterns"><kbd>u</kbd>Undo my last action</button>
+  <button type="button" data-key="x" data-views="recurring"><kbd>x</kbd>Revoke this deputy request</button>
+</section>
+<section><h2>Open</h2>
+  <button type="button" data-key="o" data-views="docket patterns"><kbd>o</kbd>Open the document or draft</button>
+  <button type="button" data-key="w" data-views="docket patterns"><kbd>w</kbd>Work on it in BB</button>
+  <button type="button" data-key="↵" data-views="done"><kbd>↵</kbd>Open document</button>
+</section>
+<section><h2>Whole docket</h2>
+  <button type="button" data-key="m" data-views="docket patterns recurring"><kbd>;-M</kbd>Message Clerk</button>
+  <button type="button" data-key="c" data-views="docket"><kbd>;-C</kbd>Clear handled entries</button>
+  <button type="button" data-key="K" data-views="docket patterns recurring done"><kbd>;-K</kbd>Show the keys the page gets (debug; or open with ?keys=debug)</button>
+</section>
+<section><h2>Editing</h2>
+  <button type="button" data-key="Esc" data-views="edit"><kbd>Esc</kbd>Cancel</button>
+  <button type="button" data-key="↵" data-views="edit"><kbd>↵</kbd>Confirm</button>
+</section>
+</div><p class="no-matches" hidden>No matching commands</p><label class="filter"><kbd>/</kbd><input type="search" placeholder="Search commands" aria-label="Search commands" autocomplete="off" spellcheck="false"></label></section>
+<div id="prompt" hidden><div class="box"><div class="where" id="pwhere">Message Clerk</div>
+  <textarea rows="1" placeholder="A request, a correction, something to queue…"></textarea>
+  <div class="ihint"><a data-press="Enter"><kbd>↵</kbd> send</a><span><kbd>⇧</kbd><kbd>↵</kbd> new line</span><a data-press="Escape"><kbd>Esc</kbd> cancel</a><span><kbd>↑</kbd> follow up on an answer</span><span>applied after a minute; answers show here</span><span>start with <kbd>sudo</kbd> to ask the deputy</span></div>
+  <div class="past"><div id="msgs"></div><div id="answers"></div></div></div></div>
+<div id="deputy" hidden><div class="box"><div class="foot"><span>The deputy's panel: <kbd>↵</kbd> confirms, <kbd>Esc</kbd> cancels</span><button type="button" data-close>Close without starting</button></div></div></div>
+<div id="pull"><span></span></div>
 <div class="toast" id="toast"></div>
+<div id="keylog" hidden></div>
 <script>
 const BASE = location.pathname.replace(/\/(index\.html)?$/, "");
-const NAME = new URLSearchParams(location.search).get("d") || "";
-const SECTIONS = [["today", "Today"], ["week", "This week"], ["later", "When you have time"], ["fix", "Fixes"]];
+const Q = new URLSearchParams(location.search);
+const VIEWS = ["recurring", "patterns", "done"];
+// The deputy's runner: a service outside this page that shows the confirm panel and starts deputy runs.
+// This page only opens that panel in a frame with the request's text; it cannot start a run itself.
+const RUNNER = "https://agent-server.example.ts.net:8443";
+let DEPUTY = null;  // the open panel: {frame, n (the entry handed over, "" for a message), back (mode to return to)}
+let REC = null;  // the runner's recurring deputy requests: {items} or {error}
+// What the Mac deputy is asked for an entry that needs Alejo's own hands: everything but his part, then his part set up.
+const WITH_YOU = "Part of this needs Alejo himself. Do everything else first, then set up his part so it takes the fewest "
+  + "actions: open the page in his main Mac's Chrome or the app he needs, fill what you can, put anything he must paste on "
+  + "his clipboard, and end with numbered steps naming the exact window, tab, field and button. If there is nothing to "
+  + "prepare, open what he needs to look at.";
+let VIEW = VIEWS.includes(Q.get("v")) ? Q.get("v") : "docket";
+let NAME = VIEW === "docket" ? Q.get("d") || "" : "";  // empty: the latest docket, so an open page moves to the new day
+let PNAME = VIEW === "patterns" ? Q.get("d") || "" : "";  // the usage review shown; empty: the latest
+let SRC = null;  // the Recurring view's sources
+let DONE = null;  // the Done view's items; filtered by the search box as Alejo types
+const OPEN_ANS = new Set();  // answers Alejo clicked open
+let ANS_ALL = false;  // the answers strip shows every answer, not just the latest two
+let FOLLOW = null;  // the earlier answer the / message follows up, or null for a new request
+const SECTIONS = [["today", "Today"], ["todo", "To do"], ["week", "This week"], ["later", "When you have time"], ["fix", "Fixes"], ["optional", "Things nobody asked for"]];
+const TYPES = [["ask", "Asks", "post an item every time they're due"], ["check", "Checks", "post only when they find something"],
+               ["ping", "Pings", "reach you directly"], ["rule", "Rules", "decide when the docket shows things"],
+               ["stream", "Always on", "raise entries whenever there is something"]];
 let D = null, order = [], focus = 0, open = new Set(), mode = null; // mode: {kind:"instr"|"date", n, day}
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function papyrusURL(raw) {
+  if (!navigator.platform.startsWith("Mac") || navigator.maxTouchPoints > 1) return null;
+  if (!URL.canParse(raw, location.href)) return null;
+  const url = new URL(raw, location.href);
+  const path = url.searchParams.get("p");
+  if (url.origin !== location.origin || url.pathname !== "/o" || !path ||
+      !/\.(md|markdown)$/i.test(path) || path.startsWith("/") || path.split("/").includes("..")) return null;
+  return "papyrus://open?path=" + encodeURIComponent(path);
+}
+function fileLinkAttrs(raw) {
+  const papyrus = papyrusURL(raw);
+  return papyrus ? `href="${esc(papyrus)}"` : `href="${esc(raw)}" target="_blank" rel="noopener"`;
+}
+function openFileLink(raw) {
+  const papyrus = papyrusURL(raw);
+  if (papyrus) location.href = papyrus;
+  else window.open(raw, "_blank", "noopener");
+}
+
 const parseDay = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const short = s => s ? parseDay(s).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"}) : "";
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2200); }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), Math.max(2200, msg.length * 55)); }
 
 // Entries from before the page existed have only `line`; read what we can from it.
 function norm(e) {
@@ -115,19 +331,121 @@ function norm(e) {
           rec: m ? (m[2].startsWith("defer") ? "defer" : m[2]) : "do", refs: [{ref: e.ref, url: e.url}], section: "week"};
 }
 
+function viewUrl() {
+  const q = new URLSearchParams();
+  if (VIEW !== "docket") q.set("v", VIEW);
+  const d = VIEW === "docket" ? NAME : VIEW === "patterns" ? PNAME : "";
+  if (d) q.set("d", d);
+  const s = q.toString();
+  return location.pathname + (s ? "?" + s : "");
+}
+
+function setView(v, push = true) {
+  if (v === VIEW) return;
+  VIEW = v; focus = 0; open = new Set(); closePrompt(); D = null; SRC = null; REC = null; DONE = null; $("#q").value = "";
+  if (push) history.pushState(null, "", viewUrl());
+  load();
+}
+
 async function load() {
+  if (VIEW === "recurring") return loadSources();
+  if (VIEW === "patterns") return loadPatterns();
+  if (VIEW === "done") return loadDone();
   const r = await fetch(`${BASE}/api/docket${NAME ? "?d=" + encodeURIComponent(NAME) : ""}`);
+  if (VIEW !== "docket") return;
   if (!r.ok) { $("#list").innerHTML = `<p class="empty">No docket to show.</p>`; return; }
   const fresh = await r.json();
+  if (D && D.name !== fresh.name) { focus = 0; open = new Set(); mode = null; }
+  if (fresh.latest && NAME) { NAME = ""; history.replaceState(null, "", viewUrl()); }
   fresh.entries = fresh.entries.map(norm);
   D = fresh;
   render();
 }
 
+async function loadSources() {
+  const r = await fetch(`${BASE}/api/sources`);
+  if (VIEW !== "recurring") return;
+  if (!r.ok) { $("#list").innerHTML = `<p class="empty">Couldn't load the sources.</p>`; return; }
+  SRC = await r.json();
+  render();
+  loadRecurring();
+}
+
+// The deputy's recurring requests live with the runner, not here. A failed fetch is shown in their section.
+async function loadRecurring() {
+  let out;
+  try {
+    const r = await fetch(`${RUNNER}/recurring`);
+    out = r.ok ? {items: await r.json()} : {error: `the runner answered ${r.status}`};
+    if (out.items && !Array.isArray(out.items)) out = {error: "the runner's answer wasn't a list"};
+  } catch (err) { out = {error: "the runner didn't answer"}; }
+  if (VIEW !== "recurring" || !SRC) return;
+  REC = out;
+  render();
+}
+
+async function loadDone() {
+  paintTabs();
+  const r = await fetch(`${BASE}/api/done`);
+  if (VIEW !== "done") return;
+  if (!r.ok) { $("#list").innerHTML = `<p class="empty">Couldn't load what's done.</p>`; return; }
+  DONE = await r.json();
+  render();
+}
+
+async function loadPatterns() {
+  const r = await fetch(`${BASE}/api/patterns${PNAME ? "?d=" + encodeURIComponent(PNAME) : ""}`);
+  if (VIEW !== "patterns") return;
+  if (!r.ok) { paintTabs(); $("#h1").textContent = "Patterns"; $("#sub").textContent = ""; $("#banner").innerHTML = "";
+               $("#list").innerHTML = `<p class="empty">No usage review yet. The first runs on Friday morning.</p>`; return; }
+  const fresh = await r.json();
+  if (D && D.name !== fresh.name) { focus = 0; open = new Set(); mode = null; }
+  const i = fresh.names.indexOf(fresh.date);
+  fresh.prev = i > 0 ? fresh.names[i - 1] : null;
+  fresh.next = i >= 0 && i < fresh.names.length - 1 ? fresh.names[i + 1] : null;
+  fresh.latest = i === fresh.names.length - 1;
+  D = fresh;
+  render();
+}
+
+// `by` (written by the docket job) says who carries out a "do" entry's action: "agent" (a reply run), "deputy"
+// (it sends to other people or needs sudo) or "you" (only Alejo). An entry without it, from before the field
+// existed, keeps the old chip and f acts as go. f is "go" on every entry: an agent entry queues a reply run, a deputy
+// entry opens the deputy's panel (on the server by default, or where the entry's `where` says), and an entry that
+// needs Alejo opens the panel for the deputy on his Mac, which prepares his part and walks him through it.
+const yours = e => e.by === "you" && (e.rec || "do") === "do";
+const deputys = e => e.by === "deputy" && (e.rec || "do") === "do";
+// The chip says what he does about the entry and with which key.
 function recLabel(e) {
-  if (e.rec === "skip") return "skip";
-  if (e.rec === "defer") return "snooze " + short(e.snooze);
-  return "do";
+  if (!e.by) return e.rec === "skip" ? "skip" : e.rec === "defer" ? "snooze " + short(e.snooze) : "do";
+  if (e.rec === "skip") return "skip · f";
+  if (e.rec === "defer") return "snooze to " + short(e.snooze) + " · f";
+  return yours(e) ? "needs you · f" : deputys(e) ? (e.where === "mac" ? "deputy on your Mac · f" : "approve for deputy · f") : "approve · f";
+}
+// A prepared draft (entry.send, from the item's draft: and send_thread:): he sends it, or the deputy does.
+const sendOf = e => (yours(e) || deputys(e)) && e.send ? e.send : null;
+function slackLink(s) {
+  const ts = s.thread_ts || "";
+  if (navigator.platform.startsWith("Mac") && navigator.maxTouchPoints <= 1)  // the Slack app, as use-slack's link_style "app"
+    return `slack://channel?team=${encodeURIComponent(s.team)}&id=${encodeURIComponent(s.channel)}` + (ts ? `&message=${encodeURIComponent(ts)}` : "");
+  return s.workspace_url ? `${s.workspace_url}/archives/${s.channel}` + (ts ? `/p${ts.replace(".", "")}` : "") : null;
+}
+// o: the draft where it is sent from, or the entry's document.
+async function openEntry(e) {
+  const s = sendOf(e);
+  if (s && s.via === "gmail" && s.url) { window.open(s.url, "_blank", "noopener"); return; }
+  if (s && s.via === "slack") {
+    const link = slackLink(s);
+    // The copy can fail, or never settle (seen in a Chrome window the system doesn't treat as focused): wait
+    // at most a second and a half, then open Slack anyway and say the text wasn't copied.
+    const copied = !!s.text && await Promise.race([navigator.clipboard.writeText(s.text).then(() => true, () => false),
+                                                   new Promise(done => setTimeout(() => done(false), 1500))]);
+    if (link) { if (link.startsWith("slack:")) location.href = link; else window.open(link, "_blank", "noopener"); }
+    toast(copied ? "Draft copied: paste and send" : s.text ? "Couldn't copy the draft: copy it from the entry's detail (→)" : "No draft text on this entry: it is in the document");
+    return;
+  }
+  const u = (e.refs || []).find(r => r.url);
+  if (u) openFileLink(u.url); else toast("Nothing to open");
 }
 
 function stateChip(a, e) {
@@ -135,11 +453,14 @@ function stateChip(a, e) {
   let kind = a.action, until = a.until;
   if (kind === "go" && e.rec === "skip") kind = "skip";
   if (kind === "go" && e.rec === "defer") { kind = "snooze"; until = e.snooze; }
-  const what = kind === "snooze" ? "snoozed to " + short(until) : kind === "skip" ? "skipped"
-             : kind === "instruct" ? "instruction sent" : "doing it";
-  if (a.status === "queued") return `<span class="chip queued">${what} · u to undo</span>`;
+  // A deputy run was started by the runner, outside this page: nothing here can undo it.
+  if (kind === "deputy") return `<span class="chip state" title="Its answer shows in the / box">with the deputy</span>`;
+  const what = kind === "snooze" ? "snoozed to " + short(until) : kind === "skip" ? "skipped" : kind === "done" ? "done"
+             : kind === "instruct" ? "instruction sent" : "agent doing it";
+  if (a.status === "queued" && a.attempts) return `<span class="chip queued">${what} · retrying</span>`;
+  if (a.status === "queued") return `<span class="chip queued" data-undo title="Tap or press u">${what} · undo (u)</span>`;
   if (a.status === "running") return `<span class="chip queued">${what} · applying</span>`;
-  if (a.status === "failed") return `<span class="chip failed">${what} · failed, see Slack</span>`;
+  if (a.status === "failed") return `<span class="chip failed">${what} · failed, see the answer</span>`;
   return `<span class="chip state">${what} ✓</span>`;
 }
 
@@ -162,60 +483,621 @@ function picker(n) {
   return `<div class="picker"><div class="head">${sel.toLocaleDateString("en-GB", {month: "long", year: "numeric"})}
     <span>${short(iso(sel))}</span></div>
     <table><tr>${["Mo","Tu","We","Th","Fr","Sa","Su"].map(d => `<th>${d}</th>`).join("")}</tr>${rows}</table>
-    <div class="foot"><kbd>←</kbd><kbd>→</kbd> day · <kbd>↑</kbd><kbd>↓</kbd> week · <kbd>↵</kbd> snooze · <kbd>Esc</kbd> cancel</div></div>`;
+    <div class="foot"><a data-press="ArrowLeft"><kbd>←</kbd></a><a data-press="ArrowRight"><kbd>→</kbd></a> day · <a data-press="ArrowUp"><kbd>↑</kbd></a><a data-press="ArrowDown"><kbd>↓</kbd></a> week · <a data-press="Enter"><kbd>↵</kbd> snooze</a> · <a data-press="Escape"><kbd>Esc</kbd> cancel</a></div></div>`;
 }
 
 const acts = n => D.actions[n] || [];
 const decision = n => acts(n).filter(a => a.action !== "instruct").pop();
 const decided = n => acts(n).length > 0;
 
+// Clearing (pull down at the top, or c in the Hyper menu): hides entries that don't need Alejo now, ones already done, skipped,
+// snoozed, being applied or with an instruction sent, and the answers he has seen. Kept per docket in
+// localStorage; an entry whose action fails comes back, and pulling again (or the count line) shows them.
+const CLEAR_KEY = name => `docket-cleared:${name}`;
+const cleared = () => { try { return JSON.parse(localStorage.getItem(CLEAR_KEY(D.name))) || {n: [], at: ""}; } catch { return {n: [], at: ""}; } };
+const latestAct = n => decision(n) || acts(n).slice(-1)[0];
+const handled = n => { const a = latestAct(n); return !!a && a.status !== "failed"; };
+const isCleared = n => VIEW === "docket" && cleared().n.includes(n) && handled(n);
+const clearable = () => VIEW === "docket" && D ? D.entries.filter(e => handled(e.n) && !isCleared(e.n)).map(e => e.n) : [];
+const waiting = x => /^Status: waiting on you/m.test(x.text || "");
+const freshAnswers = () => { const at = cleared().at; return (D.answers || []).filter(x => !at || new Date(x.at) > new Date(at) || waiting(x)); };
+function toggleClear() {
+  if (VIEW !== "docket" || !D) return;
+  const c = clearable(), was = D.entries.filter(e => isCleared(e.n)).length, seen = freshAnswers().filter(x => !waiting(x)).length;
+  if (c.length || seen) {
+    localStorage.setItem(CLEAR_KEY(D.name), JSON.stringify({n: [...cleared().n, ...c], at: new Date().toISOString()}));
+    toast(c.length ? `Cleared ${c.length} handled · pull again to show them` : "Cleared the answers you've seen");
+  } else if (was || cleared().at) {
+    localStorage.removeItem(CLEAR_KEY(D.name));
+    toast(was ? `Showing ${was} cleared` : "Showing every answer");
+  } else { toast("Nothing handled to clear"); return; }
+  // Forget clearings of dockets more than two weeks old.
+  const old = iso(addDays(today(), -14));
+  Object.keys(localStorage).filter(k => k.startsWith("docket-cleared:") && k.slice(15, 25) < old).forEach(k => localStorage.removeItem(k));
+  render();
+}
+
 function item(e) {
-  const a = decision(e.n) || acts(e.n).slice(-1)[0];
+  const a = latestAct(e.n);
   const isOpen = open.has(e.n);
   const members = (e.refs || []).length > 1 ? `<span class="count">${e.refs.length} together</span>` : "";
-  const right = a ? stateChip(a, e) : `<span class="chip ${e.rec === "skip" ? "skip" : ""}">${esc(recLabel(e))}</span>`;
+  const right = a ? stateChip(a, e) : `<span class="chip ${e.rec === "skip" ? "skip" : yours(e) ? "yours" : deputys(e) ? "deputy" : ""}">${esc(recLabel(e))}</span>`;
   let html = `<li class="item${a && a.status !== "failed" ? " done" : ""}" data-n="${e.n}">
     <span class="d">${esc(short(e.date))}</span>
-    <span class="t"><span class="num">${e.n}</span>${esc(e.title)}${members}${e.why ? ` <span class="why">· ${esc(e.why)}</span>` : ""}
+    <span class="t"><span class="num">${e.n}</span>${esc(e.title)}${members}${e.kind && !["decision", "ask", "todo"].includes(e.kind) ? `<span class="kind">${esc(e.kind)}</span>` : ""}${e.why ? ` <span class="why">· ${esc(e.why)}</span>` : ""}
       ${e.action ? `<span class="flag">${esc(e.action)}</span>` : ""}</span>
     ${right}`;
   if (isOpen) {
     const list = (e.refs || []).filter(r => r.url).map((r, i) =>
-      `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.ref.startsWith("mail:") ? "Email " + (i + 1) : r.ref.split("/").pop().replace(/\.md$/, ""))}</a></li>`).join("");
-    html += `<div class="detail">${e.detail ? `<p>${esc(e.detail)}</p>` : ""}${list ? `<ul class="members">${list}</ul>` : ""}
-      <div class="acts"><button data-act="go">${esc(recLabel(e))} (Space)</button><button data-act="snooze">snooze to ${esc(short(e.snooze) || "next week")} (s)</button>
-      <button data-act="pick">pick a date (S)</button><button data-act="instr">instruction (↵)</button><button data-act="skip">skip (x)</button></div></div>`;
+      `<li><a ${fileLinkAttrs(r.url)}>${esc(r.ref.startsWith("mail:") ? "Email " + (i + 1) : r.page ? "Open the page (o)" : r.ref.split("/").pop().replace(/\.md$/, ""))}</a>${papyrusURL(r.url) ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">Web copy</a>` : ""}</li>`).join("")
+      + (e.refs || []).filter(r => r.bb).map(r => `<li><a href="${esc(r.bb)}" target="_blank" rel="noopener">Work on this in BB</a> (w)${r.bb_web ? ` · <a href="${esc(r.bb_web)}" target="_blank" rel="noopener">from another device</a>` : ""}</li>`).join("");
+    const s = sendOf(e);
+    const go = `<button data-act="go">${esc(yours(e) ? "set it up and walk me through" : e.by ? recLabel(e).replace(/ · f$/, "") : recLabel(e))} (f)</button>`;
+    html += `<div class="detail">${e.detail ? `<p>${esc(e.detail)}</p>` : ""}${s && s.text ? `<p class="body">${esc(s.text)}</p>` : ""}${list ? `<ul class="members">${list}</ul>` : ""}
+      <div class="acts">${go}${s ? `<button data-act="open">${s.via === "slack" ? "copy the draft, open Slack" : "open the draft"} (o)</button>` : ""}<button data-act="done">${yours(e) ? "I did it" : "done"} (d)</button><button data-act="deputy">${deputys(e) ? "approve for deputy" : "hand to the deputy"} (r)</button><button data-act="instr">tell the agent (↵)</button>
+      <button data-act="snooze">snooze to ${esc(short(e.snooze) || "next week")} (s)</button><button data-act="pick">pick a date (S)</button><button data-act="skip">skip (x)</button></div></div>`;
   }
   for (const x of acts(e.n).filter(x => x.action === "instruct")) html += `<div class="instr">${esc(x.text)}</div>`;
   if (mode && mode.n === e.n && mode.kind === "instr")
-    html += `<textarea class="ibox" placeholder="What should Claude do with this?"></textarea><div class="ihint"><kbd>↵</kbd> send · <kbd>Shift</kbd>+<kbd>↵</kbd> new line · <kbd>Esc</kbd> cancel</div>`;
+    html += `<textarea class="ibox" placeholder="What should the agent do with this?"></textarea><div class="ihint"><a data-press="Enter"><kbd>↵</kbd> send</a> · <kbd>Shift</kbd>+<kbd>↵</kbd> new line · <a data-press="Escape"><kbd>Esc</kbd> cancel</a> · start with <kbd>sudo</kbd> to ask the deputy instead</div>`;
   if (mode && mode.n === e.n && mode.kind === "date") html += picker(e.n);
   return html + "</li>";
 }
 
+function paintMsgs() {
+  // Applied messages leave the header: their result is a line in the answers strip.
+  const ms = (!["docket", "patterns"].includes(VIEW) || !D || !D.actions ? [] : D.actions.prompt || []).filter(m => m.status !== "applied");
+  const st = {queued: "queued", running: "applying", applied: "done ✓", failed: "failed, see the answer"};
+  $("#msgs").innerHTML = ms.map((m, i) => `<div class="msg"><span class="txt fold" title="Click to read it all">${m.follows ? "<i>Follow-up:</i> " : ""}${esc(m.text)}</span><span class="chip ${m.status === "applied" ? "state" : m.status === "failed" ? "failed" : "queued"}">${m.status === "queued" && m.attempts ? "retrying" : st[m.status] || esc(m.status)}</span>`
+    + (m.status === "queued" && !m.attempts && i === ms.length - 1 ? `<button data-undo-msg class="chip queued" style="border:0;cursor:pointer">undo</button>` : "") + `</div>`).join("");
+}
+
+// The count line's touch target for the / message box (and its answers strip).
+const MSG_LINK = ` · <a data-msg title="Message Clerk (/)">/ message</a>`;
+
+function openPrompt() {
+  mode = {kind: "prompt"}; FOLLOW = null;
+  $("#prompt").hidden = false;
+  paintWhere();
+  const t = $("#prompt textarea"); t.value = ""; grow(t); t.focus();
+}
+
+function paintWhere() {
+  const head = FOLLOW ? String(FOLLOW.request || FOLLOW.text || "").split("\n")[0].replace(/[`*]/g, "") : "";
+  $("#pwhere").innerHTML = FOLLOW ? `<b>Follow-up</b> to “${esc(head.length > 70 ? head.slice(0, 70) + "…" : head)}” · ${esc(when(FOLLOW.at))} <button data-unfollow title="Make it a new request">×</button>`
+    : esc(VIEW === "patterns" && D ? `Message Clerk · usage review of ${short(D.date)}`
+    : VIEW === "docket" && D ? `Message Clerk · docket of ${short(D.date)}` : "Message Clerk · latest docket");
+}
+
+// Tie the / message to an earlier answer (null: a new request), so the run gets that request and answer as context.
+function follow(x) {
+  FOLLOW = x;
+  if (x) OPEN_ANS.add(ansKey(x));
+  paintWhere(); paintAnswers();
+  const el = x && document.querySelector(`#answers .ans[data-i="${D.answers.indexOf(x)}"]`);
+  if (el) el.scrollIntoView({block: "nearest"});
+  $("#prompt textarea").focus();
+}
+$("#pwhere").addEventListener("click", ev => { if (ev.target.closest("[data-unfollow]")) follow(null); });
+
+function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+$("#prompt textarea").addEventListener("input", ev => grow(ev.target));
+$("#prompt").addEventListener("mousedown", ev => { if (ev.target.id === "prompt") closePrompt(); });
+
+function closePrompt() { mode = null; FOLLOW = null; $("#prompt").hidden = true; }
+
+// What the deputy is asked about an entry: the entry as the docket shows it, then the instruction.
+function deputyRequest(e, instruction) {
+  const detail = (e.detail || "").length > 600 ? e.detail.slice(0, 600) + "…" : e.detail || "";
+  const refs = (e.refs || []).filter(r => r.ref).map(r => r.ref.startsWith("systems/desk/") || !r.url ? r.ref : `${r.ref} (${r.url})`);
+  return [`Docket entry ${e.n}: ${e.title}`, e.why ? `Why: ${e.why}` : "", e.action ? `Recommended action: ${e.action}` : "",
+          detail ? `Detail: ${detail}` : "", refs.length ? `Files: ${refs.join(", ")}` : "", "",
+          instruction ? `Alejo's instruction: ${instruction}` : "Carry out the recommended action."]
+    .filter((l, i, all) => l || i === all.length - 2).join("\n");
+}
+
+// f: carry out the entry's recommendation through whoever its `by` names.
+function goEntry(e) {
+  if (yours(e)) openDeputy({d: D.name, n: e.n, text: deputyRequest(e).replace(/Carry out the recommended action\.$/, "$& " + WITH_YOU), where: "mac"}, e.n);
+  else if (deputys(e)) openDeputy({d: D.name, n: e.n, text: deputyRequest(e), where: e.where || "server"}, e.n);
+  else act(e.n, "go");
+}
+
+// Show the runner's confirm panel over the page. Enter and Escape go to the panel, which has the focus;
+// it reports back with postMessage. query: {d, n, text} for a request, {revoke} for a recurring one.
+function openDeputy(query, n = "") {
+  if (D && D.preview && !query.revoke) { toast("Preview: nothing is handed to the deputy"); return; }
+  closeDeputy(false);
+  const frame = document.createElement("iframe");
+  frame.title = "Confirm the deputy request";
+  frame.src = `${RUNNER}/confirm?${new URLSearchParams(query)}`;
+  frame.addEventListener("load", () => frame.focus());
+  DEPUTY = {frame, n, back: document.activeElement};
+  mode = {kind: "deputy"};
+  $("#deputy .box").prepend(frame);
+  $("#deputy").hidden = false;
+  frame.focus();
+}
+function closeDeputy(refocus = true) {
+  if (!DEPUTY) return;
+  const {frame, back} = DEPUTY;
+  DEPUTY = null; mode = null;
+  frame.remove();
+  $("#deputy").hidden = true;
+  if (!refocus) return;
+  window.focus();
+  if (back && back.isConnected && back !== document.body) back.focus({preventScroll: true});
+  else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+}
+window.addEventListener("message", ev => {
+  if (ev.origin !== RUNNER || !DEPUTY || ev.source !== DEPUTY.frame.contentWindow) return;
+  const m = ev.data || {}, n = DEPUTY.n;
+  if (!["started", "cancelled", "revoked"].includes(m.deputy)) return;
+  closeDeputy();
+  if (m.deputy === "cancelled") { toast("Cancelled: nothing was handed over"); render(); return; }
+  if (m.deputy === "revoked") { toast("Revoked: it won't run again"); loadRecurring(); return; }
+  toast("Handed to the deputy: its answer will show in the / box");
+  if (n && D) act(n, "deputy", {run: String(m.id || "")}); else render();
+});
+$("#deputy").addEventListener("mousedown", ev => {
+  if (ev.target.id === "deputy" || ev.target.closest("[data-close]")) { closeDeputy(); toast("Closed: nothing was handed over"); render(); }
+});
+const SUDO = /^sudo\s+/i;
+
+async function sendPrompt(action, text, follows, follows_i) {
+  const d = VIEW === "recurring" ? "" : D.name;
+  if (D && D.preview) { toast("Preview: messages aren't sent"); return; }
+  const r = await fetch(`${BASE}/api/act`, {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({d, n: "prompt", action, text, ...(follows ? {follows, follows_i} : {})})});
+  const out = await r.json();
+  if (!r.ok) { toast(out.error || "That didn't work"); return; }
+  toast(action === "undo" ? "Message withdrawn" : "Sent; applied in a minute");
+  if (D && VIEW !== "recurring") { D.actions = out.actions; paintMsgs(); }
+}
+
+$("#sub").addEventListener("click", ev => {
+  if (ev.target.closest("[data-alerts]")) $("#alerts").hidden = !$("#alerts").hidden;
+  if (ev.target.closest("[data-running]")) $("#running").hidden = !$("#running").hidden;
+  if (ev.target.closest("[data-filed]")) $("#filed").hidden = !$("#filed").hidden;
+  if (ev.target.closest("[data-unclear]")) toggleClear();
+  if (ev.target.closest("[data-msg]")) openPrompt();  // the phone's version of /
+});
+// A tapped hint key (↵ send, Esc cancel, the picker's arrows) runs that key, so each works without a keyboard.
+document.addEventListener("click", ev => {
+  const k = ev.target.closest("a[data-press]"); if (!k) return;
+  ev.preventDefault();
+  handleDocketKey(new KeyboardEvent("keydown", {key: k.dataset.press}));
+});
+$("#msgs").addEventListener("click", ev => { if (ev.target.closest("[data-undo-msg]")) sendPrompt("undo"); });
+document.addEventListener("click", ev => { const f = ev.target.closest(".fold"); if (f && !ev.target.closest("a")) f.classList.toggle("open"); });
+
+const optionsPanel = $("#options"), optionsFilter = $("#options input");
+const optionButtons = [...optionsPanel.querySelectorAll("button[data-key]")];
+let hyperArmed = false, hyperUsed = false, focusBeforeOptions = null, searchChoice = null;
+function selectSearchChoice(button) {
+  searchChoice?.classList.remove("search-choice");
+  searchChoice = button;
+  searchChoice?.classList.add("search-choice");
+}
+function filterOptions() {
+  const query = optionsFilter.value.toLowerCase().trim();
+  const context = mode ? "edit" : VIEW;
+  for (const button of optionButtons) {
+    if (button.dataset.views === "edit" && button.dataset.key === "↵") {
+      button.lastChild.textContent = mode?.kind === "prompt" ? "Send message" :
+        mode?.kind === "instr" ? "Send instruction" : "Confirm date";
+    }
+    button.hidden = !button.dataset.views.split(" ").includes(context) ||
+      !button.textContent.toLowerCase().includes(query);
+  }
+  for (const group of optionsPanel.querySelectorAll(".groups section")) {
+    group.hidden = !group.querySelector("button:not([hidden])");
+  }
+  const matches = optionButtons.filter(b => !b.hidden);
+  optionsPanel.querySelector(".no-matches").hidden = matches.length > 0;
+  selectSearchChoice(document.activeElement === optionsFilter ? matches[0] : null);
+}
+function closeOptions() {
+  if (optionsPanel.hidden) return;
+  optionsPanel.hidden = true;
+  if (focusBeforeOptions?.isConnected) focusBeforeOptions.focus({preventScroll: true});
+  focusBeforeOptions = null;
+}
+function toggleOptions() {
+  if (!optionsPanel.hidden) { closeOptions(); return; }
+  focusBeforeOptions = document.activeElement;
+  optionsFilter.value = "";
+  filterOptions();
+  optionsPanel.hidden = false;
+  optionsPanel.focus({preventScroll: true});
+}
+const optionKey = {"↵":"Enter", Esc:"Escape", "↑":"ArrowUp", "↓":"ArrowDown", "→":"ArrowRight", "←":"ArrowLeft"};
+function runOption(button) {
+  const key = button.dataset.key;
+  took(`Hyper menu: ${button.lastChild.textContent.trim()}`);
+  closeOptions();
+  // Docket-wide commands have no bare key: they run from this menu only.
+  if (/^[1-4]$/.test(key)) { setView(["docket","recurring","patterns","done"][Number(key)-1]); return; }
+  if (key === "Tab") { setView(VIEW === "done" ? "docket" : "done"); return; }
+  if (key === "c") { toggleClear(); return; }
+  if (key === "m") { openPrompt(); return; }
+  if (key === "K") { setKeyTrace(!KEYTRACE.on); return; }
+  if (key.startsWith("⌘")) { goDay(key.endsWith("[") ? D?.prev : D?.next); return; }
+  handleDocketKey(new KeyboardEvent("keydown", {key:optionKey[key] || key, shiftKey:key==="S"}));
+}
+optionsPanel.addEventListener("click", e => {
+  const button = e.target.closest("button");
+  if (button) runOption(button);
+});
+optionsFilter.addEventListener("input", filterOptions);
+optionsFilter.addEventListener("focus", filterOptions);
+document.addEventListener("pointerdown", e => {
+  if (hyperArmed) hyperUsed = true;
+  if (!optionsPanel.contains(e.target)) closeOptions();
+}, true);
+const modifierKeys = ["Shift","Control","Alt","Meta"];
+// The key trace: with it on, a corner box lists each keydown the page gets (key, code, location, modifiers,
+// target) and which handler took it, so a key that does nothing can be shown rather than guessed at.
+// Hyper menu K toggles it, kept across reloads; ?keys=debug turns it on, ?keys=off off.
+const KEYTRACE = {on: false, lines: [], cur: null};
+function setKeyTrace(on, quiet) {
+  KEYTRACE.on = on;
+  try { on ? localStorage.setItem("docket-keys-debug", "1") : localStorage.removeItem("docket-keys-debug"); } catch {}
+  $("#keylog").hidden = !on;
+  KEYTRACE.lines = [];
+  $("#keylog").textContent = on ? "key trace on: Hyper menu K turns it off" : "";
+  if (!optionsPanel.hidden) closeOptions();
+  if (!quiet) toast(on ? "Key trace on: each key and what took it shows bottom left" : "Key trace off");
+}
+{
+  const want = Q.get("keys"), kept = (() => { try { return localStorage.getItem("docket-keys-debug"); } catch { return null; } })();
+  if (want === "debug" || (kept && want !== "off")) setKeyTrace(true, true);
+  else if (want === "off") setKeyTrace(false, true);
+}
+function took(by) { if (KEYTRACE.cur && !KEYTRACE.cur.by) KEYTRACE.cur.by = by; }
+window.addEventListener("keydown", e => {
+  if (!KEYTRACE.on) return;
+  const t = e.target, mods = ["ctrl","alt","shift","meta"].filter(m => e[m + "Key"]);
+  const rec = KEYTRACE.cur = {e, by: "", menu: !optionsPanel.hidden, mode: mode?.kind,
+    where: VIEW === "docket" || VIEW === "patterns" ? `entry ${(D && D.entries.find(x => x.n === order[focus])?.n) ?? "(none)"}` : `${VIEW} view`};
+  const where = t === document.body || !t.tagName ? "body" : t.tagName.toLowerCase() + (t.id ? "#" + t.id : t.className && typeof t.className === "string" ? "." + t.className.split(" ")[0] : "");
+  setTimeout(() => {  // after every listener, including ones that stopped the event
+    if (KEYTRACE.cur === rec) KEYTRACE.cur = null;
+    const typed = rec.by ? "" : rec.menu ? "swallowed by the open Hyper menu" : t.matches?.("input,textarea") ? `none (goes into the ${where})` : "";
+    const line = `key=${JSON.stringify(e.key)} code=${e.code} loc=${e.location}${mods.length ? " +" + mods.join("+") : ""}${e.repeat ? " repeat" : ""}` +
+      `${e.getModifierState?.("CapsLock") ? " capslock" : ""} on ${where} → ${rec.by || typed || "none"}`;
+    KEYTRACE.lines = [...KEYTRACE.lines, line].slice(-8);
+    if (KEYTRACE.on) $("#keylog").textContent = KEYTRACE.lines.join("\n");
+  });
+}, true);
+document.addEventListener("keydown", e => {
+  const hyper = e.ctrlKey && e.altKey && e.shiftKey && e.metaKey;
+  if (modifierKeys.includes(e.key)) {
+    if (hyper && !hyperArmed) { hyperArmed = true; hyperUsed = false; took("Hyper menu: armed (tap opens it)"); }
+    else took("a modifier: nothing yet");
+    return;
+  }
+  if (hyperArmed) hyperUsed = true;
+  if (hyper && e.code === "Space") {
+    e.preventDefault(); e.stopImmediatePropagation(); took("Hyper menu: Hyper+Space"); if (!e.repeat) toggleOptions(); return;
+  }
+  // Outside the menu, Hyper+key runs the commands that have no bare key; their rows show it as ;-key
+  // (Karabiner sends Hyper for ; pressed with the key). See the hyper-menu skill in dotfiles.
+  if (hyper && optionsPanel.hidden && !mode) {
+    const key = {Digit1:"1", Digit2:"2", Digit3:"3", Digit4:"4", KeyM:"m", KeyC:"c", KeyK:"K"}[e.code];
+    const command = key && optionButtons.find(b => b.dataset.key === key && b.dataset.views.split(" ").includes(VIEW));
+    if (command) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) runOption(command); return; }
+  }
+  if (optionsPanel.hidden) return;
+  e.stopImmediatePropagation();
+  if (e.key === "Escape") { e.preventDefault(); took("Hyper menu: closed"); closeOptions(); return; }
+  const buttons = optionButtons.filter(b => !b.hidden);
+  if (optionsFilter === e.target) {
+    took("Hyper menu: its search box");
+    if (e.key === "Enter") {
+      e.preventDefault(); if (searchChoice) runOption(searchChoice);
+    } else if (["ArrowUp","ArrowDown"].includes(e.key) && buttons.length) {
+      e.preventDefault();
+      const index = buttons.indexOf(searchChoice) + (e.key === "ArrowUp" ? -1 : 1);
+      selectSearchChoice(buttons[Math.max(0, Math.min(index, buttons.length-1))]);
+      searchChoice.scrollIntoView({block:"nearest"});
+    }
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey) {
+    const dayKey = {BracketLeft:"⌘⇧[", BracketRight:"⌘⇧]"}[e.code];
+    const day = buttons.find(button => dayKey && button.dataset.key === dayKey);
+    if (day) { e.preventDefault(); runOption(day); }
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || (e.key === "Tab" && e.shiftKey)) return;
+  if (e.key === "/") { e.preventDefault(); optionsFilter.focus(); return; }
+  if (e.target.closest("button") && ["Enter"," "].includes(e.key)) return;
+  const command = buttons.find(b => (optionKey[b.dataset.key] || b.dataset.key) === e.key);
+  if (command) { e.preventDefault(); runOption(command); } else took("Hyper menu (open): no command for this key");
+}, true);
+document.addEventListener("keyup", e => {
+  if (hyperArmed && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+    hyperArmed = false;
+    if (!hyperUsed) toggleOptions();
+  }
+}, true);
+window.addEventListener("blur", () => { hyperArmed = hyperUsed = false; closeOptions(); });
+
+function paintTabs() {
+  paintMsgs();
+  paintAnswers();
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.view === VIEW));
+  if (!optionsPanel.hidden) filterOptions();
+  $("#qrow").hidden = VIEW !== "done";
+  if (VIEW === "done" && optionsPanel.hidden && document.activeElement !== $("#q")) $("#q").focus();
+}
+
+// Answers and notices are written in Slack's mrkdwn or Markdown; show their links, code and bold.
+function rich(text) {
+  const links = [];
+  const keep = (url, label) => { links.push(`<a ${fileLinkAttrs(url)}>${esc(label)}</a>`); return `\u0000${links.length - 1}\u0000`; };
+  let s = String(text ?? "")
+    .replace(/<(https?:\/\/[^|>\s]+)\|([^>]+)>/g, (_, u, l) => keep(u, l))
+    .replace(/<(https?:\/\/[^>\s]+)>/g, (_, u) => keep(u, u))
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, l, u) => keep(u, l))
+    .replace(/https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"]/g, u => keep(u, u));
+  s = esc(s).replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:!?]|$)/gm, "$1<b>$2</b>")
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,;:!?]|$)/gm, "$1<i>$2</i>")
+    .replace(/^Status: (done|waiting on you|in progress)(.*)$/gm, (_, k, rest) =>
+      `<span class="st ${k === "waiting on you" ? "wait" : k === "in progress" ? "prog" : ""}">Status: ${k}${rest}</span>`);
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => links[+i]);
+}
+
+const when = at => { const d = new Date(at); return isNaN(d) ? "" : d.toLocaleString("en-GB", {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
+
+// What the page's actions did and the reply runs' answers, newest first; alerts on the latest docket at the top.
+function paintAnswers() {
+  const show = ["docket", "patterns"].includes(VIEW) && D;
+  $("#alerts").innerHTML = show && VIEW === "docket" ? (D.alerts || []).map(a =>
+    `<div class="alert">${rich(a.text)}${a.at ? `<span class="when">${esc(when(a.at))}</span>` : ""}</div>`).join("") : "";
+  const all = show ? [...(D.answers || [])].reverse() : [];
+  if (!all.length) { $("#answers").innerHTML = ""; return; }
+  // After a clearing, answers from before it are hidden unless they still wait on Alejo.
+  const fresh = VIEW === "docket" ? [...freshAnswers()].reverse() : all;
+  const list = ANS_ALL ? all : fresh.slice(0, 2);
+  if (FOLLOW && all.includes(FOLLOW) && !list.includes(FOLLOW)) list.push(FOLLOW);
+  $("#answers").innerHTML = `<div class="answers"><div class="head"><span>What was done · ${fresh.length}${fresh.length < all.length ? ` new, ${all.length - fresh.length} cleared` : ""}</span>`
+    + (all.length > list.length || ANS_ALL && all.length > 2 ? `<button data-ans-all>${ANS_ALL ? "show the latest" : `show all ${all.length}`}</button>` : "") + `</div>`
+    + list.map(x => `<div class="ans${OPEN_ANS.has(ansKey(x)) ? " open" : ""}${FOLLOW === x ? " following" : ""}" data-ans="${esc(ansKey(x))}" data-i="${D.answers.indexOf(x)}"><div class="line"><span class="when">${esc(when(x.at))}</span>${ansLine(x)}</div>`
+      + `<div class="full">${x.request ? `<div class="req">${esc(x.request)}</div>` : ""}<div class="txt">${rich(x.text)}</div>`
+      + (D.preview ? "" : `<div class="acts"><button data-follow>${FOLLOW === x ? "following up ✓" : "Follow up"}</button></div>`) + `</div></div>`).join("") + `</div>`;
+}
+const ansKey = x => `${x.at}|${String(x.text || "").length}`;
+// One line per answer: what still needs Alejo if anything, else the answer's first line.
+function ansLine(x) {
+  const lines = String(x.text || "").split("\n").map(l => l.trim()).filter(Boolean);
+  const st = lines.find(l => l.startsWith("Status: "));
+  const wait = st && st.startsWith("Status: waiting on you");
+  const sum = wait ? st.replace(/^Status: /, "") : x.kind === "notice" ? `applied on the page: ${lines.join(", ")}` : (lines.find(l => !l.startsWith("Status: ")) || st || "");
+  const plain = sum.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/<https?:[^|>]+\|([^>]+)>/g, "$1").replace(/[`*]/g, "");
+  return `<span class="sum${wait ? " wait" : ""}">${esc(plain)}</span>`;
+}
+$("#answers").addEventListener("click", ev => {
+  if (ev.target.closest("[data-ans-all]")) { ANS_ALL = !ANS_ALL; paintAnswers(); return; }
+  const a = ev.target.closest(".ans");
+  if (a && ev.target.closest("[data-follow]")) {
+    const x = D.answers[+a.dataset.i];
+    follow(FOLLOW === x ? null : x || null); return;
+  }
+  if (!a || ev.target.closest("a") || ev.target.closest(".full")) return;
+  const k = a.dataset.ans; OPEN_ANS.has(k) ? OPEN_ANS.delete(k) : OPEN_ANS.add(k); a.classList.toggle("open");
+});
+
+const pc = v => v === null || v === undefined ? "–" : v + "%";
+const dayName = s => s ? (iso(today()) === s ? "today" : iso(addDays(today(), 1)) === s ? "tomorrow" : short(s)) : "";
+
+function srcRow(s, n) {
+  const isOpen = open.has(n);
+  const when = [s.schedule, s.time].filter(Boolean).join(" at ");
+  const right = s.next_due ? `next <b>${esc(dayName(s.next_due))}</b>` : "";
+  const seen = s.raised_30d ? `${s.raised_30d} item${s.raised_30d === 1 ? "" : "s"} in 30 days · last ${esc(short(s.last_shown))}` : "";
+  let html = `<li class="item src" data-n="${n}"><span class="t">${esc(s.title)}${s.why ? ` <span class="why">· ${esc(s.why)}</span>` : ""}
+    <span class="sched">${esc(when)}</span></span><span class="right">${right}${right && seen ? "<br>" : ""}${seen}</span>`;
+  if (isOpen) {
+    const o = s.outcomes || {};
+    const rows = [["Runs", s.runs], ["Asks", s.next], ["Last 30 days", s.raised_30d ? `${s.raised_30d} items, shown ${s.shown_30d} times · ${o.done || 0} done, ${o.dropped || 0} dropped, ${o.open || 0} open` : ""],
+                  ["Your last action", s.last_action], ["File", `sources/${s.slug}.md`]].filter(r => r[1]);
+    html += `<div class="detail"><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>${s.body ? `<div class="body">${esc(s.body)}</div>` : ""}</div>`;
+  }
+  return html + "</li>";
+}
+
+let REC_ROWS = {};  // row number in the Recurring view -> the deputy request shown there
+function recSchedule(x) {
+  const day = x.weekday || (x.created ? new Date(x.created).toLocaleDateString("en-GB", {weekday: "long"}) : "");
+  const dom = x.created ? new Date(x.created).getDate() : "";
+  const every = x.every === "daily" ? "every day" : x.every === "weekly" ? `every ${day || "week"}`
+              : x.every === "monthly" ? `every month${dom ? " on day " + dom : ""}` : String(x.every || "");
+  return every + (x.at ? ` at ${x.at}` : "");
+}
+function recRow(x, n) {
+  const first = String(x.text || "").split("\n")[0];
+  let html = `<li class="item src" data-n="${n}"><span class="t">${esc(first.length > 110 ? first.slice(0, 110) + "…" : first)}
+    <span class="sched">${esc(recSchedule(x))}</span></span><span class="right">${x.last_run ? `last run ${esc(when(x.last_run))}<br>` : "not run yet<br>"}<button type="button" data-revoke="${esc(x.id)}">Revoke (x)</button></span>`;
+  if (open.has(n)) html += `<div class="detail"><div class="body" style="border:0;padding:0">${esc(x.text)}</div><dl style="margin-top:8px"><dt>Created</dt><dd>${esc(when(x.created))}</dd></dl></div>`;
+  return html + "</li>";
+}
+
+function renderRecurring() {
+  $("#h1").innerHTML = "<span>Recurring</span>";
+  if (!SRC) { $("#sub").innerHTML = ""; $("#banner").innerHTML = ""; $("#list").innerHTML = `<p class="empty">Loading…</p>`; return; }  // render() can run before loadSources answers
+  const dueToday = SRC.sources.filter(s => s.next_due === SRC.today && s.type !== "stream").map(s => s.title);
+  $("#sub").innerHTML = esc(`${SRC.sources.length} things that reach you` + (dueToday.length ? ` · today: ${dueToday.join(", ")}` : "")) + MSG_LINK;
+  $("#banner").innerHTML = "";
+  order = [];
+  let html = "", n = 0;
+  for (const [type, label, what] of TYPES) {
+    const ss = SRC.sources.filter(s => (s.type || "stream") === type)
+      .sort((a, b) => (a.next_due || "9999").localeCompare(b.next_due || "9999") || a.title.localeCompare(b.title));
+    if (!ss.length) continue;
+    html += `<h2>${label} <span class="n">${what}</span></h2><ul>${ss.map(s => { n++; order.push(n); return srcRow(s, n); }).join("")}</ul>`;
+  }
+  // The deputy's recurring requests, kept by the runner. Each can send, so each can be revoked here.
+  REC_ROWS = {};
+  html += `<h2>Deputy requests <span class="n">run on a schedule as the deputy, which can send</span></h2>`;
+  if (!REC) html += `<p class="note">Loading…</p>`;
+  else if (REC.error) html += `<p class="banner">Couldn't load the deputy's recurring requests: ${esc(REC.error)} (${esc(RUNNER)}/recurring).</p>`;
+  else if (!REC.items.length) html += `<p class="note">None. The deputy's panel offers "repeat" when you hand it a request.</p>`;
+  else html += `<ul>${REC.items.map(x => { n++; order.push(n); REC_ROWS[n] = x; return recRow(x, n); }).join("")}</ul>`;
+  $("#list").innerHTML = html;
+  focus = Math.min(focus, Math.max(order.length - 1, 0));
+  paintFocus();
+}
+
+function table(head, rows) {
+  return `<div class="tbl"><table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+}
+
+function renderPatterns() {
+  const st = D.stats || {}, o = st.overall || {}, w = st.window || {};
+  $("#h1").innerHTML = `<a href="#" class="${D.prev ? "" : "off"}" data-day="${esc(D.prev || "")}" title="Previous review (⌘⇧[)">‹</a>`
+    + `<span>Usage review · ${esc(short(D.date))}</span>`
+    + `<a href="#" class="${D.next ? "" : "off"}" data-day="${esc(D.next || "")}" title="Next review (⌘⇧])">›</a>`
+    + (D.latest ? "" : `<span class="past">earlier review</span>`);
+  const left = D.entries.filter(e => !decided(e.n)).length;
+  $("#sub").innerHTML = esc(`${w.dockets || 0} dockets, ${short(w.from)} to ${short(w.to)} · ${left} of ${D.entries.length} suggestions to decide`) + MSG_LINK;
+  $("#banner").innerHTML = "";
+  const acts = o.page_actions || {};
+  const cards = [[pc(o.acted_pct), `of ${o.distinct_items} items acted on in the page`],
+                 [pc(o.took_pct), "of page decisions took the recommendation"],
+                 [`${o.dockets_with_page_action || 0}/${w.dockets || 0}`, "dockets with any page action"],
+                 [o.median_minutes_to_first_action === null || o.median_minutes_to_first_action === undefined ? "–" : Math.round(o.median_minutes_to_first_action / 6) / 10 + " h", "median from the docket to your first action"],
+                 [o.still_open_never_acted ?? "–", "items still open that you never acted on"],
+                 [o.closed_without_page ?? "–", "items closed without the page (sends, earlier Slack replies)"]];
+  let html = `<div class="cards">${cards.map(([v, l]) => `<div class="card"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("")}</div>`;
+  order = [];
+  if (D.entries.length) {
+    html += `<h2>Suggestions <span class="n">${D.entries.length}</span></h2><ul>${D.entries.map(item).join("")}</ul>`;
+    order.push(...D.entries.map(e => e.n));
+  }
+  if ((D.findings || []).length)
+    html += `<h2>Findings</h2><ul class="findings">${D.findings.map(f => `<li><b>${esc(f.title)}</b><p>${esc(f.detail)}</p></li>`).join("")}</ul>`;
+  const bar = v => v === null || v === undefined ? "–" : `<span class="bar" style="width:${Math.max(2, v * 0.5)}px"></span>${v}%`;
+  html += `<h2>Hit rate by source</h2>` + table(["Source", "Items", "Shown", "Acted on", "Took rec.", "Done", "Dropped", "Never acted"],
+    (st.by_source || []).map(r => [esc(r.title), r.distinct, r.times_shown, bar(r.acted_pct), bar(r.took_pct), r.done || 0, r.dropped || 0, r.never_acted || 0]));
+  const secs = st.by_section || {};
+  html += `<h2>By section</h2>` + table(["Section", "Shown", "Actions", "Took rec."],
+    SECTIONS.filter(([k]) => secs[k]).map(([k, l]) => [l, secs[k].times_shown || 0, secs[k].actions || 0, bar(secs[k].took_pct)]));
+  html += `<h2>By weekday</h2>` + table(["Day", "Dockets", "Entries", "Acted on", "Days with any action"],
+    (st.by_weekday || []).map(r => [r.weekday, r.dockets, r.entries, bar(r.acted_pct), `${r.days_with_action}/${r.dockets}`]));
+  if ((st.lingering || []).length)
+    html += `<h2>Shown most, never acted on</h2><ul class="plain">${st.lingering.map(l => `<li>${esc(l.title)}<span>${l.days_shown} dockets · ${esc(l.source)} · since ${esc(short(l.first_shown))}</span></li>`).join("")}</ul>`;
+  html += `<p class="note">Page actions: ${Object.entries(acts).map(([k, v]) => `${v} ${k}`).join(", ") || "none"}. Earlier Slack replies count only through how items closed.</p>`;
+  $("#list").innerHTML = html;
+  focus = Math.min(focus, Math.max(order.length - 1, 0));
+  paintFocus();
+  focusBox();
+}
+
+const OUTCOME = {done: "done", dropped: "dropped", taken: "taken"};
+const words = () => $("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
+const hay = i => [i.title, i.why, i.next, i.reason, i.outcome, i.path, ...(i.refs || []), ...(i.people || [])].join(" ").toLowerCase();
+const mark = (text, ws) => { let h = esc(text); for (const w of ws) h = h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), m => `<mark>${m}</mark>`); return h; };
+
+function doneRow(i, n, ws) {
+  const chip = `<span class="chip ${i.outcome === "dropped" ? "dropped" : "state"}">${esc(OUTCOME[i.outcome] || i.outcome)}</span>`;
+  let html = `<li class="item" data-n="${n}"><span class="d">${esc(short(i.closed))}</span>
+    <span class="t">${mark(i.title, ws)}${i.kind && !["generated"].includes(i.kind) ? `<span class="kind">${esc(i.kind)}</span>` : ""}${i.why ? ` <span class="why">· ${mark(i.why, ws)}</span>` : ""}
+      ${i.reason ? `<span class="flag">${mark(i.reason, ws)}</span>` : ""}</span>${chip}`;
+  if (open.has(n)) {
+    const rows = [["Next", i.next], ["Outcome", i.outcome], ["Reason", i.reason], ["Closed", short(i.closed)],
+                  ["Last on the docket", short(i.last_shown || i.docket)], ["Source", i.source], ["People", (i.people || []).join(", ")]].filter(r => r[1]);
+    html += `<div class="detail"><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${mark(v, ws)}</dd>`).join("")}</dl>`
+      + `<ul class="members"><li>${i.url ? `<a ${fileLinkAttrs(i.url)}>${mark(i.path, ws)}</a>` : mark(i.path, ws)}</li></ul></div>`;
+  }
+  return html + "</li>";
+}
+
+function doneHits() { const ws = words(); return [DONE.items.filter(i => ws.every(w => hay(i).includes(w))), ws]; }
+
+function renderDone() {
+  $("#h1").innerHTML = "<span>Done</span>";
+  const [hits, ws] = doneHits();
+  $("#sub").textContent = ws.length ? `${hits.length} of ${DONE.items.length} match` : `${DONE.items.length} closed, newest first · type to search`;
+  $("#banner").innerHTML = "";
+  const t = parseDay(DONE.today);
+  const groups = [["Today", iso(t)], ["Yesterday", iso(addDays(t, -1))], ["This week", iso(addDays(t, -7))],
+                  ["This month", iso(addDays(t, -31))], ["Earlier", ""]];
+  order = [];
+  let html = "", start = 0;
+  for (const [label, from] of groups) {
+    const rest = hits.slice(start), k = rest.findIndex(i => i.closed < from);
+    const es = k < 0 ? rest : rest.slice(0, k);
+    start += es.length;
+    if (!es.length) continue;
+    html += `<h2>${label} <span class="n">${es.length}</span></h2><ul>${es.map((i, j) => { const n = start - es.length + j + 1; order.push(n); return doneRow(i, n, ws); }).join("")}</ul>`;
+  }
+  $("#list").innerHTML = html || `<p class="empty">${ws.length ? "Nothing done matches." : "Nothing closed yet."}</p>`;
+  focus = Math.min(focus, Math.max(order.length - 1, 0));
+  paintFocus();
+}
+
+const doneCur = () => doneHits()[0][order[focus] - 1];
+
+$("#q").addEventListener("input", () => { if (VIEW === "done" && DONE) { focus = 0; open = new Set(); renderDone(); } });
+
+function focusBox() { const box = $("textarea.ibox"); if (box) { box.focus(); box.value = mode.text || ""; } }
+
 function render() {
+  paintTabs();
+  if (VIEW === "recurring") return renderRecurring();
+  if (VIEW === "patterns") return renderPatterns();
+  if (VIEW === "done") return renderDone();
   const date = D.date ? parseDay(D.date).toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"}) : "";
-  $("#h1").textContent = `Docket · ${date}`;
+  $("#h1").innerHTML = `<a href="?d=${esc(D.prev || "")}" class="${D.prev ? "" : "off"}" data-day="${esc(D.prev || "")}" title="Previous day (⌘⇧[)">‹</a>`
+    + `<span>Docket · ${esc(date)}</span>`
+    + `<a href="?d=${esc(D.next || "")}" class="${D.next ? "" : "off"}" data-day="${esc(D.next || "")}" title="Next day (⌘⇧])">›</a>`
+    + (D.latest ? "" : `<span class="past">earlier day</span>`);
   const left = D.entries.filter(e => !decided(e.n)).length;
   let sub = `${left} of ${D.entries.length} to decide`;
   if (D.held) sub += ` · ${D.held} low-priority held for Friday`;
-  if (D.thread) sub += ` · <a href="${esc(D.thread)}" target="_blank" rel="noopener">what was done, in Slack</a>`;
-  $("#sub").innerHTML = sub;
+  const al = (D.alerts || []).length;  // a pipeline failure: a count here, the text on click
+  if (al) sub += ` · <a data-alerts title="Click to read">${al} pipeline alert${al > 1 ? "s" : ""}</a>`;
+  const run = D.running;  // watches and timers: a count here, one line each on click
+  if (run && (run.watches.length || run.timers.length)) {
+    const bad = run.watches.filter(w => w.flag).length + run.timers.filter(t => t.failed).length;
+    sub += ` · <a data-running title="Click to see what runs by itself">${run.watches.length} watch${run.watches.length === 1 ? "" : "es"} running${bad ? `, ${bad} failing` : ""}</a>`;
+    $("#running").innerHTML = run.watches.map(w => `<div class="${w.flag ? "bad" : ""}">Watch · ${esc(w.title)} · every ${esc(w.every || "?")}`
+        + ` · ${w.last ? `last ${esc(when(w.last))}: ${esc((w.result || "").slice(0, 120))}` : "not run yet"}${w.flag ? ` · ${esc(w.flag)}` : ""}</div>`).join("")
+      + `<div>Timers: ${run.timers.map(t => `<span class="${t.failed ? "bad" : ""}">${esc(t.unit)}${t.failed ? " (failed)" : ""}</span>`).join(", ")}</div>`;
+  } else $("#running").innerHTML = "";
+  const filed = D.filed || [];  // mail the sorter archived: a count here, one line each on click
+  if (filed.length) sub += ` · <a data-filed title="Click to see mail archived without reaching the inbox">${filed.length} mail filed</a>`;
+  $("#filed").innerHTML = filed.map(r => `<div><a href="${esc(r.url || "")}" target="_blank" rel="noopener">${esc((r.from || "").replace(/\s*<.*>$/, ""))}</a>`
+    + ` · ${esc(r.line || "")}<span class="when">${esc(when(r.date))}</span></div>`).join("");
+  const gone = D.entries.filter(e => isCleared(e.n)).length;
+  if (gone) sub += ` · <a data-unclear title="Show them again">${gone} cleared</a>`;
+  $("#sub").innerHTML = sub + MSG_LINK;
   $("#banner").innerHTML = D.preview ? `<div class="banner">Preview: try the keys freely. Nothing you do here is applied.</div>`
                          : D.test ? `<div class="banner">Test docket.</div>` : "";
-  $("#mailnote").hidden = !D.mail_note; $("#mailnote").textContent = D.mail_note || "";
   order = [];
   let html = "";
   for (const [key, label] of SECTIONS) {
-    const es = D.entries.filter(e => (e.section || "week") === key);
+    const es = D.entries.filter(e => (e.section || "week") === key && !isCleared(e.n));
     if (!es.length) continue;
     html += `<h2>${label} <span class="n">${es.length}</span></h2><ul>${es.map(item).join("")}</ul>`;
     order.push(...es.map(e => e.n));
   }
-  $("#list").innerHTML = html || `<p class="empty">Nothing waits on you.</p>`;
+  const ru = D.roundup;  // Fridays: mail of the week that was filed unseen and he might have wanted to see
+  let rhtml = "";
+  if (ru && (ru.sections || []).length) {
+    const n = ru.sections.reduce((a, s) => a + s.items.length, 0);
+    rhtml = `<h2>Mail roundup <span class="n">${n} of ${ru.of} filed this week</span></h2><div class="roundup">`
+      + ru.sections.map(s => `<h3>${esc(s.title)}</h3><ul>` + s.items.map(i =>
+          `<li>${esc(i.line)} <a href="${esc(i.url || "")}" target="_blank" rel="noopener">${esc((i.from || "").replace(/\s*<.*>$/, ""))}${i.deleted ? ", in trash" : ""}</a></li>`).join("") + "</ul>").join("")
+      + "</div>";
+  }
+  $("#list").innerHTML = (html || `<p class="empty">Nothing waits on you.</p>`) + rhtml;
   focus = Math.min(focus, Math.max(order.length - 1, 0));
   paintFocus();
-  const box = $("textarea.ibox"); if (box) { box.focus(); box.value = mode.text || ""; }
+  focusBox();
 }
 
 function paintFocus(scroll = true) {
@@ -223,6 +1105,29 @@ function paintFocus(scroll = true) {
   const li = document.querySelector(`li.item[data-n="${order[focus]}"]`);
   if (li && scroll) li.scrollIntoView({block: "nearest"});
 }
+
+// Move between days in place. load() drops ?d= on the latest day, so the page follows the next morning's docket.
+function goDay(name, push = true) {
+  if (name === undefined || name === null || VIEW === "recurring" || VIEW === "done") return;
+  if (VIEW === "patterns") { if (!name) return; PNAME = name; } else NAME = name;
+  if (push) history.pushState(null, "", viewUrl());
+  load();
+}
+window.addEventListener("popstate", () => {
+  const q = new URLSearchParams(location.search);
+  const v = VIEWS.includes(q.get("v")) ? q.get("v") : "docket";
+  if (v !== VIEW) { VIEW = v; focus = 0; open = new Set(); mode = null; D = null; SRC = null; REC = null; DONE = null; $("#q").value = ""; }
+  if (v === "docket") NAME = q.get("d") || ""; else if (v === "patterns") PNAME = q.get("d") || "";
+  load();
+});
+$("#tabs").addEventListener("click", ev => {
+  const a = ev.target.closest("a[data-view]"); if (!a) return;
+  ev.preventDefault(); setView(a.dataset.view);
+});
+$("#h1").addEventListener("click", ev => {
+  const a = ev.target.closest("a[data-day]"); if (!a) return;
+  ev.preventDefault(); goDay(a.dataset.day);
+});
 
 const cur = () => D.entries.find(e => e.n === order[focus]);
 
@@ -236,17 +1141,22 @@ async function act(n, action, extra = {}) {
     }
     toast(action === "undo" ? "Undone (preview)" : "Recorded (preview, not applied)");
   } else {
+    const name = D.name;
     const r = await fetch(`${BASE}/api/act`, {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({d: D.name, n, action, ...extra})});
+      body: JSON.stringify({d: name, n, action, ...extra})});
     const out = await r.json();
     if (!r.ok) { toast(out.error || "That didn't work"); return false; }
+    if (!D || D.name !== name) return true;  // he moved to another view or day meanwhile; it loads its own state
     D.actions = out.actions;
   }
-  if (action !== "undo") {
+  // An instruction keeps the focus on its entry, so r can hand that same entry to the deputy next;
+  // the other actions decide the entry and move on to the next undecided one.
+  if (action !== "undo" && action !== "instruct") {
     const next = order.findIndex((m, i) => i > focus && !decided(m));
     if (next >= 0) focus = next;
   }
   render();
+  if (action === "instruct" && order.indexOf(n) >= 0 && order.indexOf(n) !== focus) { focus = order.indexOf(n); paintFocus(); }
   return true;
 }
 
@@ -256,9 +1166,49 @@ function startDate(e) {
   render();
 }
 
-document.addEventListener("keydown", ev => {
-  if (!D) return;
-  const e = cur();
+function handleDocketKey(ev) {
+  if (mode && mode.kind === "deputy") {  // the panel has the focus; this only catches Escape when it never loaded
+    if (ev.key === "Escape") { ev.preventDefault(); closeDeputy(); toast("Closed: nothing was handed over"); render(); }
+    return;
+  }
+  if (mode && mode.kind === "prompt") {
+    const t = $("#prompt textarea");
+    if (ev.key === "Escape") { ev.preventDefault(); closePrompt(); }
+    else if (ev.key === "Enter" && !ev.shiftKey) {
+      ev.preventDefault();
+      const text = t.value.trim();
+      if (!text) return;
+      const follows = FOLLOW && FOLLOW.at, follows_i = FOLLOW ? D.answers.indexOf(FOLLOW) : undefined;
+      closePrompt();
+      if (SUDO.test(text)) { openDeputy({d: D ? D.name : "", n: "", text: text.replace(SUDO, "")}); return; }
+      sendPrompt("instruct", text, follows, follows_i);
+    } else if ((ev.key === "ArrowUp" || ev.key === "ArrowDown") && !t.value && D && (D.answers || []).length) {
+      // Newest first: ↑ goes to an older answer, ↓ back towards a new request.
+      ev.preventDefault();
+      const all = [...D.answers].reverse(), i = all.indexOf(FOLLOW);
+      const j = ev.key === "ArrowUp" ? Math.min(i + 1, all.length - 1) : i - 1;
+      follow(j >= 0 ? all[j] : null);
+    }
+    return;
+  }
+  const plain = !ev.metaKey && !ev.ctrlKey && !ev.altKey;
+  if (VIEW === "done") {
+    // Every printable key types in the search box, so the letter and number keys do nothing else here.
+    const q = $("#q");
+    if (ev.key === "Escape") { ev.preventDefault(); if (q.value) { q.value = ""; focus = 0; open = new Set(); renderDone(); } else setView("docket"); return; }
+    if (!DONE) return;
+    const i = doneCur(), n = order[focus];
+    if (ev.key === "ArrowDown") { ev.preventDefault(); focus = Math.min(focus + 1, order.length - 1); paintFocus(); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); focus = Math.max(focus - 1, 0); paintFocus(); }
+    else if (ev.key === "ArrowRight" && n && (ev.target !== q || q.selectionStart === q.value.length)) { ev.preventDefault(); open.add(n); renderDone(); }
+    else if (ev.key === "ArrowLeft" && n && open.has(n)) { ev.preventDefault(); open.delete(n); renderDone(); }
+    else if (ev.key === "Enter" && i) { ev.preventDefault(); if (i.url) openFileLink(i.url); else toast("Nothing to open"); }
+    else if (ev.target !== q && plain && ev.key.length === 1) q.focus();  // the key then lands in the box
+    return;
+  }
+  if (ev.key === "/" && !mode && plain) { ev.preventDefault(); openPrompt(); return; }
+  if (VIEW === "recurring" ? !SRC : !D) return;
+  const e = VIEW === "recurring" ? null : cur();
   if (mode && mode.kind === "instr") {
     const box = $("textarea.ibox");
     if (ev.key === "Escape") { mode = null; render(); }
@@ -267,6 +1217,7 @@ document.addEventListener("keydown", ev => {
       const text = box.value.trim();
       if (!text) return;
       const n = mode.n; mode = null;
+      if (SUDO.test(text)) { render(); openDeputy({d: D.name, n, text: deputyRequest(D.entries.find(x => x.n === n), text.replace(SUDO, ""))}, n); return; }
       act(n, "instruct", {text});
     } else setTimeout(() => { if (mode) mode.text = box.value; });
     return;
@@ -284,34 +1235,76 @@ document.addEventListener("keydown", ev => {
     } else if (ev.key === "Escape") { mode = null; render(); }
     return;
   }
+  const dayStep = {BracketLeft: -1, BracketRight: 1}[ev.code];
+  if (dayStep && (ev.metaKey || ev.ctrlKey) && ev.shiftKey && !ev.altKey) {  // same keys as the Plans app
+    ev.preventDefault();
+    goDay(dayStep < 0 ? D.prev : D.next);
+    return;
+  }
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  // Views, clearing and Tab have no bare key: they are in the Hyper menu. Escape goes back to the docket.
+  if (ev.key === "Escape" && VIEW !== "docket") { ev.preventDefault(); setView("docket"); return; }
+  if (VIEW === "recurring") {
+    const n = order[focus];
+    if (ev.key === "ArrowDown") { ev.preventDefault(); focus = Math.min(focus + 1, order.length - 1); paintFocus(); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); focus = Math.max(focus - 1, 0); paintFocus(); }
+    else if (ev.key === "ArrowRight") { ev.preventDefault(); open.add(n); render(); }
+    else if (ev.key === "ArrowLeft") { ev.preventDefault(); open.delete(n); render(); }
+    else if (ev.key === "x") { ev.preventDefault(); if (REC_ROWS[n]) openDeputy({revoke: REC_ROWS[n].id}); else toast("x revokes a deputy request; this row isn't one"); }
+    return;
+  }
   if (!e) return;
-  switch (ev.key) {
-    case "ArrowDown": case "j": ev.preventDefault(); focus = Math.min(focus + 1, order.length - 1); paintFocus(); break;
-    case "ArrowUp": case "k": ev.preventDefault(); focus = Math.max(focus - 1, 0); paintFocus(); break;
+  // Shift+S with Caps Lock on gives "s" on Windows and Linux; it is still S. Caps Lock alone gives "S", also S.
+  switch (ev.key === "s" && ev.shiftKey ? "S" : ev.key) {
+    case "ArrowDown": ev.preventDefault(); focus = Math.min(focus + 1, order.length - 1); paintFocus(); break;
+    case "ArrowUp": ev.preventDefault(); focus = Math.max(focus - 1, 0); paintFocus(); break;
     case "ArrowRight": ev.preventDefault(); open.add(e.n); render(); break;
     case "ArrowLeft": ev.preventDefault(); open.delete(e.n); render(); break;
-    case " ": ev.preventDefault(); act(e.n, "go"); break;
+    case " ": ev.preventDefault(); break;  // does nothing: f takes the recommendation
+    case "f": ev.preventDefault(); goEntry(e); break;
+    case "r": ev.preventDefault(); openDeputy({d: D.name, n: e.n, text: deputyRequest(e), where: e.where || "server"}, e.n); break;
     case "s": ev.preventDefault(); act(e.n, "snooze", {until: e.snooze && parseDay(e.snooze) > today() ? e.snooze : iso(addDays(today(), 7))}); break;
     case "S": ev.preventDefault(); startDate(e); break;
     case "Enter": ev.preventDefault(); mode = {kind: "instr", n: e.n, text: ""}; render(); break;
     case "x": ev.preventDefault(); act(e.n, "skip"); break;
-    case "u": ev.preventDefault(); if (acts(e.n).some(x => x.status === "queued")) act(e.n, "undo"); break;
-    case "o": { const u = (e.refs || []).find(r => r.url); if (u) window.open(u.url, "_blank", "noopener"); break; }
+    case "d": ev.preventDefault(); act(e.n, "done"); break;
+    case "u": ev.preventDefault();
+      if ((latestAct(e.n) || {}).action === "deputy") toast("A deputy run can't be undone from the page: it was started outside it. Message the deputy (/ then sudo) to stop or reverse it.");
+      else if (acts(e.n).some(x => x.status === "queued" && !x.attempts)) act(e.n, "undo");
+      break;
+    case "o": ev.preventDefault(); openEntry(e); break;
+    // A BB link is a page on the Mac that opens the thread in the BB app and then closes itself, so it gets
+    // its own tab.
+    case "w": { ev.preventDefault(); const b = (e.refs || []).find(r => r.bb); if (b) window.open(b.bb, "_blank"); else toast("No BB link on this entry"); break; }
   }
+}
+document.addEventListener("keydown", handleDocketKey);
+// For the key trace: name what handleDocketKey did with a key (it runs just before this).
+const MODE_NAMES = {date: "date picker", instr: "instruction box", prompt: "message box", deputy: "deputy panel"};
+document.addEventListener("keydown", ev => {
+  const rec = KEYTRACE.cur; if (!rec || rec.e !== ev) return;
+  const now = mode?.kind, where = rec.mode ? MODE_NAMES[rec.mode] : rec.where;
+  if (ev.defaultPrevented || now !== rec.mode) took(`page keys: ${where}${now !== rec.mode ? ` → ${now ? MODE_NAMES[now] : "closed"}` : ""}`);
 });
 
 $("#list").addEventListener("click", ev => {
   const li = ev.target.closest("li.item"); if (!li || ev.target.closest("a,textarea")) return;
   const n = +li.dataset.n; focus = order.indexOf(n);
+  const rv = ev.target.closest("button[data-revoke]");
+  if (rv) { paintFocus(false); openDeputy({revoke: rv.dataset.revoke}); return; }
+  if (VIEW === "recurring" || VIEW === "done") { open.has(n) ? open.delete(n) : open.add(n); render(); return; }
+  if (ev.target.closest("[data-undo]")) { act(n, "undo"); return; }  // the queued chip, the phone's u
   const td = ev.target.closest("td[data-day]");
   if (td && !td.classList.contains("past")) { mode = null; act(n, "snooze", {until: td.dataset.day}); return; }
   const b = ev.target.closest("button[data-act]");
   const e = cur();
   if (b) {
     const k = b.dataset.act;
-    if (k === "go") act(n, "go");
+    if (k === "go") goEntry(e);
+    else if (k === "open") openEntry(e);
+    else if (k === "deputy") openDeputy({d: D.name, n, text: deputyRequest(e), where: e.where || "server"}, n);
     else if (k === "skip") act(n, "skip");
+    else if (k === "done") act(n, "done");
     else if (k === "snooze") act(n, "snooze", {until: e.snooze && parseDay(e.snooze) > today() ? e.snooze : iso(addDays(today(), 7))});
     else if (k === "pick") startDate(e);
     else if (k === "instr") { mode = {kind: "instr", n, text: ""}; render(); }
@@ -322,9 +1315,34 @@ $("#list").addEventListener("click", ev => {
   render();
 });
 
+// Pull down at the top of the docket to clear what's handled (the phone's version of the menu's c).
+const PULL = 70;
+let pull = null;
+function paintPull(dy) {
+  const el = $("#pull"), h = Math.min(Math.max(dy, 0) * 0.5, 56), ready = dy > PULL;
+  const verb = ready ? "Release" : "Pull", c = D ? clearable().length : 0;
+  const seen = D && freshAnswers().some(x => !waiting(x)), back = D ? D.entries.filter(e => isCleared(e.n)).length : 0;
+  el.style.height = h + "px"; el.classList.toggle("ready", ready);
+  if (dy > 0) el.firstChild.textContent = c ? `${verb} to clear ${c} handled` : seen ? `${verb} to clear the answers you've seen`
+    : back || (D && cleared().at) ? `${verb} to show ${back ? back + " cleared" : "every answer"}` : "Nothing handled to clear";
+}
+document.addEventListener("touchstart", ev => {
+  pull = VIEW === "docket" && D && !mode && window.scrollY <= 0 && ev.touches.length === 1 && !ev.target.closest("textarea,input,#prompt")
+    ? {y: ev.touches[0].clientY, dy: 0} : null;
+}, {passive: true});
+document.addEventListener("touchmove", ev => {
+  if (!pull) return;
+  if (window.scrollY > 0 || ev.touches.length !== 1) { pull = null; paintPull(0); return; }
+  pull.dy = ev.touches[0].clientY - pull.y;
+  paintPull(pull.dy);
+}, {passive: true});
+const endPull = go => { const p = pull; pull = null; paintPull(0); if (go && p && p.dy > PULL) toggleClear(); };
+document.addEventListener("touchend", () => endPull(true));
+document.addEventListener("touchcancel", () => endPull(false));
+
 load();
 // Pick up actions applied on the server (queued → done). Skipped while typing or picking a date.
-setInterval(() => { if (!mode && D && !D.preview) load(); }, 20000);
+setInterval(() => { if (!mode && D && !D.preview && ["docket", "patterns"].includes(VIEW)) load(); }, 20000);
 </script>
 </body>
 </html>

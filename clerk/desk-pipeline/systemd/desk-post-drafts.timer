@@ -1,0 +1,8 @@
+[Unit]
+Description=Draft Slack posts daily at 07:10 London time, before the 07:30 morning run and the 08:00 docket
+
+[Timer]
+OnCalendar=*-*-* 07:10:00 Europe/London
+
+[Install]
+WantedBy=timers.target

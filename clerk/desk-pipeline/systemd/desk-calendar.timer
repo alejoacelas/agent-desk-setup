@@ -1,0 +1,9 @@
+[Unit]
+Description=Copy the calendar into desk hourly, and before the morning generation
+
+[Timer]
+OnCalendar=*:20
+Persistent=true
+
+[Install]
+WantedBy=timers.target

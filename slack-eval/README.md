@@ -43,5 +43,6 @@ The same afternoon it became something I use: a job now puts up to two suggested
 ## What is here
 
 - [The results page](https://alejoacelas.github.io/agent-desk-setup/slack-eval/).
+- [build_cases.py](build_cases.py), [run_agents.py](run_agents.py), [judge.py](judge.py) and [audit.py](audit.py): snapshot each case, run the three models inside it, grade, and scan the logs for reads outside the snapshot. Case names, links and message times are replaced.
 - [prompts.md](prompts.md): the drafting prompt and both grading prompts.
 - [scores.json](scores.json) and [aggregate.py](aggregate.py): the scores per draft and the script that averages them. The posts, drafts and logs are left out because they quote other people.

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Shared document tools for the agent user's runs (friction no-document-tools).
+# Run as agent after git pull: ~/work/clerk/tools/install
+set -e
+venv="$HOME/.local/share/tools-venv"
+[ -x "$venv/bin/python" ] || python3 -m venv "$venv"
+"$venv/bin/pip" install -q -r "$(dirname "$0")/requirements.txt"
+# render-page's headless Chromium, in ~/.cache/ms-playwright (no root needed: the server has its libraries).
+"$venv/bin/python" -m playwright install chromium-headless-shell >/dev/null
+for t in doctext msgs invoice render-page; do ln -sf "$(cd "$(dirname "$0")" && pwd)/$t" "$HOME/.local/bin/$t"; done
+command -v pdftotext >/dev/null && command -v file >/dev/null ||
+  echo "poppler-utils and file need root: ssh agent-server 'sudo apt-get install -y poppler-utils file'"

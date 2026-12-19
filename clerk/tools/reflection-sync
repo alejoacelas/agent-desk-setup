@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Copy the Sam check-ins from Alejo's Plans app days into the "sam reflection" Google Doc.
+
+Asked by Alejo on the 2026-11-24 docket: when a day's Plans page is done (its Sam template is
+refilled for the next day), add that day's Sam entries to the doc, in the background, with no
+confirmation whatever the content. Run daily by watch `reflection-sync` (errands timer).
+
+Each finished day (up to yesterday, London) whose `## Sam` section has answers, and whose answers
+differ from the last day copied, is appended to its tab as `# Thu 12 Nov` / `## Sam` / the section as
+written. A tab holds what was written since one coaching call with Sam, like "After 8 Dec call",
+so she reads one tab before each call; the calls come from the calendar, and the first check-in
+written after a call starts a new tab, created when missing. Tabs before 8 Dec are Tuesday-to-Monday
+weeks, like "1–7 Dec". An unedited page carries
+its text forward, so answer lines already copied from the previous day are left out. The state file records
+the last day checked, so a rerun never copies a day twice.
+
+    reflection-sync --state STATE.json [--through YYYY-MM-DD] [--dry-run]
+"""
+import argparse, datetime as dt, json, re, subprocess, sys, urllib.error, urllib.request
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+DOC = "<id>"
+ACCOUNT = "you@example.com"
+PLANS = "http://127.0.0.1:8770"
+WEEK0 = dt.date(2026, 11, 3)  # Tuesday that starts the doc's first tab, "3–9 Nov"
+SHARE = Path("/srv/agent-share/reflection-sync")
+
+
+def day_md(d):
+    """The day's saved Plans file, or None when it is still the running page (or not saved)."""
+    try:
+        with urllib.request.urlopen(f"{PLANS}/api/day?date={d}", timeout=20) as r:
+            t = r.read().decode()
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+    if t.startswith("{"):
+        try:
+            t = json.loads(t).get("md", t)
+        except ValueError:
+            pass
+    return t
+
+
+def sam_section(md):
+    m = re.search(r"^## Sam[ \t]*$(.*?)(?=^#{1,2} |\Z)", md, re.M | re.S)
+    if not m:
+        return ""
+    lines = ["" if l.strip() == "&nbsp;" else l.rstrip() for l in m.group(1).splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def answers(section):
+    """The section without its questions (italic lines) and blank lines: what Alejo wrote."""
+    keep = [l.strip() for l in section.splitlines() if l.strip() and not is_question(l)]
+    return "\n".join(keep)
+
+
+def is_question(line):
+    return bool(re.fullmatch(r"(- )?\*[^*].*\*", line.strip()))
+
+
+def new_part(section, previous):
+    """The section without answer lines already copied from the previous day (an unedited page
+    carries its text forward), and without questions left with no answer under them."""
+    seen = set(previous.splitlines())
+    blocks, current = [], None  # [question lines, answer lines]
+    for line in section.splitlines():
+        if is_question(line):
+            if current is None or current[1]:
+                current = [[], []]
+                blocks.append(current)
+            current[0].append(line)
+        else:
+            if current is None:
+                current = [[], []]
+                blocks.append(current)
+            if line.strip() and line.strip() in seen:
+                continue
+            current[1].append(line)
+    out = []
+    for qs, ans in blocks:
+        if any(l.strip() for l in ans):
+            out += qs + [""] + ans + [""]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+
+def week_title(d):
+    start = WEEK0 + dt.timedelta(days=(d - WEEK0).days // 7 * 7)
+    end = start + dt.timedelta(days=6)
+    if start.month == end.month:
+        return f"{start.day}–{end.day} {end:%b}"
+    return f"{start.day} {start:%b}–{end.day} {end:%b}"
+
+
+def gog(*args):
+    r = subprocess.run(["gog", "-a", ACCOUNT, *args], capture_output=True, text=True, timeout=180)
+    if r.returncode:
+        sys.exit(f"gog {' '.join(args[:2])} failed: {r.stderr.strip() or r.stdout.strip()}")
+    return r.stdout
+
+
+def tabs():
+    out = {}
+    for line in gog("docs", "list-tabs", DOC, "-p").splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[0].startswith("t."):
+            out[parts[1]] = parts[0]
+    return out
+
+
+COACH = {"name@example.org", "name2@example.org"}
+
+
+def calls(d):
+    """[(start, end)] of the coaching calls with Sam in the 60 days up to day `d`, oldest first,
+    in the time zone the calendar shows now (the one Alejo is in)."""
+    out = gog("calendar", "events", "--from", str(d - dt.timedelta(days=60)),
+              "--to", str(d + dt.timedelta(days=2)), "--query", "Sam", "--all-pages", "-j")
+    found = []
+    for e in json.loads(out[out.index("{"):]).get("events", []):
+        who = {a.get("email") for a in e.get("attendees", [])}
+        mine = (who & COACH and len(who) <= 3) or "coaching with Sam" in e.get("summary", "")
+        if mine and e.get("status") != "cancelled" and "dateTime" in e.get("start", {}):
+            found.append((dt.datetime.fromisoformat(e["start"]["dateTime"]),
+                          dt.datetime.fromisoformat(e["end"]["dateTime"])))
+    return sorted(found)
+
+
+def written(d, zone):
+    """When day `d`'s check-in was written, taken as 10 pm where Alejo is: the Plans day runs
+    midnight to midnight in London, so elsewhere that is 10 pm on the evening before."""
+    start = dt.datetime.combine(d, dt.time(), ZoneInfo("Europe/London"))
+    local = start.astimezone(zone).replace(hour=22, minute=0)
+    return local if local >= start else local + dt.timedelta(days=1)
+
+
+def tab_title(d):
+    """A tab holds what was written since one call with Sam: `After 8 Dec call`. The first
+    check-in written after the next call starts the next tab. With no call in the last 60 days,
+    the Tuesday-to-Monday week's tab."""
+    found = calls(d)
+    if not found:
+        return week_title(d)
+    before = [start for start, end in found if end <= written(d, found[-1][0].tzinfo)]
+    if not before:
+        return week_title(d)
+    return f"After {before[-1].day} {before[-1]:%b} call"
+
+
+def append(d, section, dry):
+    title = tab_title(d)
+    text = f"# {d:%a} {d.day} {d:%b}\n\n## Sam\n\n{section}\n"
+    if dry:
+        print(f"would add {d} to tab {title}:\n{text}")
+        return title
+    have = tabs()
+    if title not in have:
+        gog("docs", "add-tab", DOC, "--title", title, "--index", str(len(have)))
+        have = tabs()
+    SHARE.mkdir(parents=True, exist_ok=True)
+    f = SHARE / f"{d}.md"
+    f.write_text(text)
+    gog("docs", "write", DOC, "--tab", have[title], "--markdown", "--append", "--file", str(f))
+    f.unlink()
+    return title
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--state", required=True)
+    ap.add_argument("--through", help="last day to check (default: yesterday, London)")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--doc", help="another doc, for testing")
+    a = ap.parse_args()
+    global DOC
+    DOC = a.doc or DOC
+    state_path = Path(a.state)
+    state = json.loads(state_path.read_text()) if state_path.exists() else {}
+    through = dt.date.fromisoformat(a.through) if a.through else \
+        dt.datetime.now(ZoneInfo("Europe/London")).date() - dt.timedelta(days=1)
+    d = dt.date.fromisoformat(state.get("checked_through", "2026-11-11")) + dt.timedelta(days=1)
+    added = []
+    while d <= through:
+        md = day_md(d.isoformat())
+        if md is None:
+            print(f"{d}: not saved yet (still the running page); stopping")
+            break
+        section = sam_section(md)
+        ans = answers(section)
+        if not ans:
+            print(f"{d}: no answers")
+        elif not answers(part := new_part(section, state.get("last_answers", ""))):
+            print(f"{d}: same answers as {state.get('last_added')}, skipped")
+        else:
+            tab = append(d, part, a.dry_run)
+            print(f"{d}: added to tab {tab}")
+            added.append(d.isoformat())
+            state.update(last_answers=ans, last_added=d.isoformat())
+        state["checked_through"] = d.isoformat()
+        if not a.dry_run:
+            state_path.write_text(json.dumps(state, indent=1, ensure_ascii=False) + "\n")
+        d += dt.timedelta(days=1)
+    print(f"added: {', '.join(added) or 'nothing'}; checked through {state.get('checked_through')}")
+
+
+if __name__ == "__main__":
+    main()

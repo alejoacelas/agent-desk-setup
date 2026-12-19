@@ -1,0 +1,190 @@
+#!/usr/bin/python3 -I
+"""Search Alejo's Signal, WhatsApp and Telegram messages, read only.
+
+msgs QUERY [--since YYYY-MM-DD]
+
+QUERY matches message text or the conversation's name or number, case-insensitive, so
+a person's name returns their whole chat (both directions), not only messages that
+mention them. Signal and WhatsApp come from the archives the receive timers write
+(Signal from 2 Nov 2026, WhatsApp from its 5 Nov history sync); Telegram is read live
+with `tg`: a text search plus the recent messages of up to 5 chats whose title matches
+(since --since, or the last 30 without it).
+Prints one line per message: date, channel, conversation (person or group, the same for
+both directions, so a name finds Alejo's own messages too), direction, text. Each
+channel that can't be searched says so on stderr, so an empty answer is scoped.
+"""
+import glob
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+HOME = os.path.expanduser("~")
+# Alejo's own number, so his other devices' envelopes don't name a conversation "Alejo Acelas".
+ACCOUNT_SELF = {"number": "<phone>"}
+
+
+def when(ms):
+    return datetime.fromtimestamp(int(ms) / 1000, timezone.utc).strftime("%Y-%m-%d %H:%M")
+
+
+def lines(channel):
+    files = sorted(glob.glob(f"{HOME}/.local/share/{channel}-archive/messages-*.jsonl"))
+    if not files:
+        print(f"msgs: no {channel} archive", file=sys.stderr)
+    for f in files:
+        with open(f) as fh:
+            for line in fh:
+                try:
+                    yield json.loads(line)
+                except ValueError:
+                    pass
+
+
+def signal():
+    """Each row is labelled by its conversation (the person or group), whichever way it went,
+    so a search for a name finds Alejo's own messages to them too, not only theirs."""
+    rows = list(lines("signal"))
+    names, groups = {}, {}
+    for r in rows:
+        e = r.get("envelope", {})
+        if e.get("sourceName") and e.get("sourceNumber") != ACCOUNT_SELF.get("number"):
+            for k in (e.get("sourceNumber"), e.get("sourceUuid")):
+                if k:
+                    names[k] = e["sourceName"]
+        for msg in (e.get("dataMessage"), (e.get("syncMessage") or {}).get("sentMessage")):
+            g = (msg or {}).get("groupInfo") or {}
+            if g.get("groupId") and g.get("groupName"):
+                groups[g["groupId"]] = g["groupName"]
+
+    def chat(number, uuid, group):
+        if group:
+            return f'group {groups.get(group, group)}'
+        return f'{names.get(number) or names.get(uuid) or ""} {number or uuid or ""}'.strip()
+
+    for r in rows:
+        e = r.get("envelope", {})
+        sent = (e.get("syncMessage") or {}).get("sentMessage")
+        if sent and sent.get("message"):
+            who = chat(sent.get("destinationNumber"), sent.get("destinationUuid"), (sent.get("groupInfo") or {}).get("groupId"))
+            yield when(e["timestamp"]), who, "out", sent["message"]
+        data = e.get("dataMessage")
+        if data and data.get("message"):
+            group = (data.get("groupInfo") or {}).get("groupId")
+            who = chat(e.get("sourceNumber"), e.get("sourceUuid"), None)
+            yield when(e["timestamp"]), f'{chat(None, None, group)}: {who}' if group else who, "in", data["message"]
+
+
+WHATSAPP_APP = f"{HOME}/Library/Group Containers/group.net.whatsapp.WhatsApp.shared"
+
+
+def whatsapp_app_names():
+    """jid -> the name the WhatsApp Mac app shows (address book first). Empty off the Mac."""
+    names = {}
+    for db, sql in (("ChatStorage", "SELECT ZJID, ZPUSHNAME FROM ZWAPROFILEPUSHNAME"),
+                    ("ChatStorage", "SELECT ZCONTACTJID, ZPARTNERNAME FROM ZWACHATSESSION"),
+                    ("ContactsV2", "SELECT ZWHATSAPPID, ZFULLNAME FROM ZWAADDRESSBOOKCONTACT"),
+                    ("ContactsV2", "SELECT ZLID, ZFULLNAME FROM ZWAADDRESSBOOKCONTACT")):
+        path = f"{WHATSAPP_APP}/{db}.sqlite"
+        if os.path.exists(path):
+            try:
+                names.update({j: n for j, n in sqlite3.connect(f"file:{path}?mode=ro", uri=True).execute(sql) if j and n})
+            except sqlite3.Error:
+                pass
+    return names
+
+
+def whatsapp():
+    """Labelled by conversation like signal(). A 1:1 chat is named, best first, by the Mac
+    app (on the Mac), the person's own messages, or the archive's contact records, so a
+    person's name finds Alejo's messages to them even when they never wrote back."""
+    rows, names, groups = [], {}, {}
+    for r in lines("whatsapp"):
+        if r.get("kind") in ("chat", "contact"):
+            n = r.get("name") or r.get("notify") or r.get("verifiedName")
+            if n and "\u2219" not in n:  # skip masked numbers like +44∙∙∙00
+                for k in (r.get("id"), r.get("lid"), r.get("phoneNumber")):
+                    if k:
+                        (groups if k.endswith("@g.us") else names)[k] = n
+        elif r.get("kind") in ("message", "history"):
+            rows.append(r)
+    for r in rows:
+        key = r.get("key", {})
+        sender = key.get("participant") or r.get("participant") or key.get("remoteJid", "")
+        if r.get("pushName") and not key.get("fromMe"):
+            names[sender] = r["pushName"]
+    names.update(whatsapp_app_names())
+    seen = set()
+    for r in rows:
+        m = r.get("message") or {}
+        text = m.get("conversation") or (m.get("extendedTextMessage") or {}).get("text")
+        key = r.get("key", {})
+        if not text or key.get("id") in seen:
+            continue
+        seen.add(key.get("id"))
+        ts = r.get("messageTimestamp")
+        ts = ts.get("low", 0) if isinstance(ts, dict) else int(ts or 0)
+        jid = key.get("remoteJid", "")
+        if jid.endswith("@g.us"):
+            who = f'group {groups.get(jid, jid)}' + ("" if key.get("fromMe") else f': {r.get("pushName") or names.get(key.get("participant") or r.get("participant"), "") or key.get("participant") or r.get("participant") or ""}')
+        else:
+            who = f'{names.get(jid, "")} {jid}'.strip()
+            if jid == "status@broadcast":
+                sender = key.get("participant") or r.get("participant") or ""
+                who = f'status: {r.get("pushName") or names.get(sender, "")} {sender}'.strip()
+        yield when(ts * 1000), who, "out" if key.get("fromMe") else "in", text
+
+
+def tg(*args):
+    """Run a read-only `tg --json` command; None if it fails."""
+    try:
+        out = subprocess.run(["tg", "--json", *args], capture_output=True, text=True, timeout=60)
+        return json.loads(out.stdout) if out.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def telegram(query, since):
+    """Messages whose text matches, plus recent messages of chats whose title matches."""
+    with ThreadPoolExecutor() as pool:
+        found, main, archived = pool.map(lambda a: tg(*a), [("search", "-n", "50", query), ("chats", "-n", "500"), ("chats", "--archived", "-n", "500")])
+        if found is None:
+            print("msgs: Telegram search failed (tg)", file=sys.stderr)
+        if main is None or archived is None:
+            print("msgs: Telegram chat list failed (tg)", file=sys.stderr)
+        chats = [c for c in (main or []) + (archived or []) if query in str(c.get("name", "")).lower()][:5]
+        window = ("-n", "300", "--since", since) if since else ("-n", "30")
+        reads = pool.map(lambda c: tg("read", str(c["id"]), *window), chats)
+        rows = [(m.get("chat_id"), m) for m in found or []]
+        for c, msgs in zip(chats, reads):
+            if msgs is None:
+                print(f"msgs: Telegram read failed for {c.get('name')}", file=sys.stderr)
+            rows += [(c["id"], {**m, "chat": c.get("name")}) for m in msgs or []]
+    seen = set()
+    for chat_id, m in rows:
+        if (chat_id, m.get("id")) in seen:
+            continue
+        seen.add((chat_id, m.get("id")))
+        yield str(m.get("date", ""))[:16].replace("T", " "), str(m.get("chat") or m.get("chat_title") or ""), "out" if m.get("out") else "in", m.get("text") or ""
+
+
+def main(argv):
+    if not argv:
+        sys.exit(__doc__.strip())
+    since = argv[argv.index("--since") + 1] if "--since" in argv else ""
+    query = next((a for a in argv if not a.startswith("--") and a != since), None)
+    if query is None:
+        sys.exit(__doc__.strip())
+    query = query.lower()
+    hits = []
+    for channel, rows in (("signal", signal()), ("whatsapp", whatsapp())):
+        hits += [(d, channel, w, io, t) for d, w, io, t in rows if d >= since and (query in t.lower() or query in w.lower())]
+    hits += [(d, "telegram", w, io, t) for d, w, io, t in telegram(query, since) if d >= since]
+    for d, channel, who, io, text in sorted(hits):
+        print(f"{d}\t{channel}\t{who}\t{io}\t{' '.join(text.split())[:300]}")
+
+
+main(sys.argv[1:])

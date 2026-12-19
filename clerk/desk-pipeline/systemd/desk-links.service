@@ -1,0 +1,9 @@
+[Unit]
+Description=File the pages Alejo read in Chrome into desk links/
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/links.py
+TimeoutStartSec=30min

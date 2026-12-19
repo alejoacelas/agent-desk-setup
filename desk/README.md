@@ -38,5 +38,6 @@ The July version took an afternoon. The design sessions since add up to roughly 
 
 - [AGENTS.md](AGENTS.md): the rules agents follow, as they stand in December 2026.
 - [desk-search](desk-search): lists files by exact person or purpose label.
-- [tagging.py](tagging.py): an earlier labelling script.
+- [tags.json](tags.json): the purposes, with client names replaced. The [desk-tags skill](../skills/desk-tags) builds it from each folder's purpose line.
+- The labelling prompt and code are `annotate` in [../clerk/desk-pipeline/record.py](../clerk/desk-pipeline/record.py).
 - The dated folders hold invented example files. The pipeline that fills the real ones is in [../clerk](../clerk).

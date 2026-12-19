@@ -1,0 +1,2 @@
+{"number": "SE-2026-01", "client": "sam-example", "date": "2026-11-10", "total": "100.00", "currency": "GBP", "pdf": "/srv/agent-share/invoices/SE-2026-01.pdf", "rendered": "2026-11-16T13:55:26+00:00", "rerender": false}
+{"number": "SE-2026-01", "client": "sam-example", "date": "2026-11-10", "total": "100.00", "currency": "GBP", "pdf": "/srv/agent-share/invoices/SE-2026-01.pdf", "rendered": "2026-11-16T13:55:39+00:00", "rerender": true}

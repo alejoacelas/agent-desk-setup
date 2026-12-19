@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Append new Telegram messages to ~/.local/share/telegram-archive/. Run by telegram-receive.timer.
-# Reading is the only use: nothing here sends.
-set -euo pipefail
-out="$HOME/.local/share/telegram-archive"; mkdir -p "$out"
-exec 9>"$out/.lock"; flock -n 9 || exit 0
-timeout 600 ~/.local/opt/telegram-venv/bin/python -I "$(dirname "$(readlink -f "$0")")/tg.py" receive

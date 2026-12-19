@@ -1,5 +1,5 @@
 [Unit]
-Description=Morning generation at 07:30 and the docket DM at 08:00 in Alejo's calendar time zone
+Description=Morning generation at 07:30 and the docket page at 08:00 in Alejo's calendar time zone
 
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
@@ -7,3 +7,5 @@ Type=oneshot
 WorkingDirectory=%h/work/clerk/desk-pipeline
 ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/docket.py
 TimeoutStartSec=2h
+# The same limit in seconds, so Claude runs stop in time for the job's error path (lib.run_claude).
+Environment=DESK_TIME_LIMIT=7200

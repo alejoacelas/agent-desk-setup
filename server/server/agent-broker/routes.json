@@ -1,0 +1,30 @@
+{
+  "github": {"upstream": "https://github.com", "header": "Authorization", "secret": "gh", "basic": true,
+             "probe": "alejoacelas/systems.git/info/refs?service=git-upload-pack"},
+  "granola": {
+    "upstream": "https://public-api.granola.ai",
+    "headers": {"Authorization": "Bearer {op://server-agents/<item id>/credential}"}
+  },
+  "anthropic": {
+    "upstream": "https://api.anthropic.com",
+    "headers": {"x-api-key": "{op://server-agents/<item id>/credential}"}
+  },
+  "slack-bot": {
+    "upstream": "https://slack.com/api",
+    "headers": {"Authorization": "Bearer {op://server-agents/<item id>/bot_token}"},
+    "probe": "auth.test",
+    "allow": ["auth.test", "conversations.open", "conversations.replies", "conversations.history",
+              "chat.postMessage", "chat.update", "reactions.add", "reactions.remove", "users.info"]
+  },
+  "slack-ai-uplift": {
+    "upstream": "https://slack.com/api",
+    "headers": {
+      "Authorization": "Bearer {op://server-agents/<item id>/xoxc}",
+      "Cookie": "d={op://server-agents/<item id>/xoxd}",
+      "User-Agent": "{op://server-agents/<item id>/user_agent}"
+    },
+    "probe": "auth.test",
+    "allow": ["auth.test", "client.counts", "conversations.history", "conversations.replies",
+              "conversations.info", "users.info", "search.messages", "bots.info", "team.info"]
+  }
+}

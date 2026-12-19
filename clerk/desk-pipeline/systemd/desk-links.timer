@@ -1,0 +1,9 @@
+[Unit]
+Description=File Chrome links hourly, after the Mac's day timeline copy
+
+[Timer]
+OnCalendar=*:50
+Persistent=true
+
+[Install]
+WantedBy=timers.target

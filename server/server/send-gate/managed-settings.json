@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__claude_ai_(Gmail|Slack|Google_Calendar|Google_Drive)__.*",
+        "hooks": [{"type": "command", "command": "/usr/bin/python3 -I /etc/claude-code/send_gate.py"}]
+      }
+    ]
+  }
+}

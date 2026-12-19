@@ -1,0 +1,44 @@
+#!/usr/bin/python3 -I
+"""Alejo's personal Gmail (you@example.com) through `gog`, limited to what a job may do.
+
+gmail-read GOG-GMAIL-ARGS...   search and read only
+gmail-sort GOG-GMAIL-ARGS...   also label, archive and trash (the mail sorter)
+
+The arguments are those of `gog gmail`, without the `gmail` word, for example
+`gmail-read search 'in:inbox newer_than:2h' --max 50 -j` or
+`gmail-sort thread modify <threadId> --add '6 Notifications' --remove INBOX`.
+Sending, replying, forwarding and drafts are refused, and so is any flag that would
+choose another account or widen the allowed commands. Jobs that read every email are
+granted this command instead of `gog`, so a planted instruction can't send mail.
+"""
+import os
+import subprocess
+import sys
+
+ACCOUNT = "you@example.com"
+READ = ["gmail.search", "gmail.messages.search", "gmail.thread.get", "gmail.thread.attachments",
+        "gmail.get", "gmail.url", "gmail.labels.list", "gmail.labels.get"]
+SORT = READ + ["gmail.thread.modify", "gmail.labels.modify", "gmail.messages.modify",
+               "gmail.batch.modify", "gmail.archive", "gmail.trash"]
+# Global gog flags that would undo the limits above.
+REFUSED = ("-a", "--account", "--client", "--access-token", "--home", "--enable-commands",
+           "--enable-commands-exact", "--disable-commands")
+
+
+def main():
+    allowed = SORT if os.path.basename(sys.argv[0]) == "gmail-sort" else READ
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    for arg in args:
+        if arg.split("=", 1)[0] in REFUSED:
+            print(f"{os.path.basename(sys.argv[0])}: {arg.split('=', 1)[0]} is not allowed", file=sys.stderr)
+            return 2
+    cmd = [os.path.expanduser("~/.local/bin/gog"), "-a", ACCOUNT, "--gmail-no-send", "--no-input",
+           "--enable-commands-exact=" + ",".join(allowed), "gmail", *args]
+    return subprocess.run(cmd, stdin=subprocess.DEVNULL).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

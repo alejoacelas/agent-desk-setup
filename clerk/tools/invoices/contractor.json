@@ -1,0 +1,13 @@
+{
+  "name": "Alejandro Acelas",
+  "address": ["<address line>", "<address line>", "<address line>"],
+  "email": "you@example.com",
+  "bank": {
+    "holder": "Alejandro Acelas",
+    "currency": "Pound sterling (GBP)",
+    "sort_code": "<sort code>",
+    "account_number": "<account number>",
+    "bank": "Wise"
+  },
+  "source": "bank details from XX-2026-08 (sent to [org] 26 Aug 2026); address from a lease"
+}

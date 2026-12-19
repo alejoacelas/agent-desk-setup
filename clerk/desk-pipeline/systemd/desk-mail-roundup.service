@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly roundup of mail the sorter filed without Alejo seeing it, for the Friday docket page
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Type=oneshot
+WorkingDirectory=%h/work/clerk/desk-pipeline
+ExecStart=/usr/bin/python3 %h/work/clerk/desk-pipeline/mail_roundup.py
+TimeoutStartSec=1h
+# The same limit in seconds, as the other job units carry (lib.run_claude).
+Environment=DESK_TIME_LIMIT=3600
