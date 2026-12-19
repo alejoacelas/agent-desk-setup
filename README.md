@@ -20,6 +20,7 @@ A sanitized copy of the system I use to let AI agents work across my conversatio
 - [docket](docket/): that morning list, with [a sample page](https://alejoacelas.github.io/agent-desk-setup/docket/) of invented entries.
 - [chat-sharing](chat-sharing/): a prototype review page for choosing which AI chats to share.
 - [canon](canon/): a library of recommended works with [a sample page](https://alejoacelas.github.io/agent-desk-setup/canon/).
-- [telegram-bots](telegram-bots/) and [skills](skills/): smaller pieces from the same export.
+- [telegram-bots](telegram-bots/): Telegram bots, from a November 2026 export.
+- [skills](skills/): the agent skills the parts above rely on.
 
 Examples use invented records. Other people's names, organisations, addresses and IDs are replaced with placeholders such as `[name]` and `<id>`, so some examples and a few tests read oddly.
